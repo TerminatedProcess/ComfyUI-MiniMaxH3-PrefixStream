@@ -187,16 +187,16 @@ class TestNodesAndPipeline(unittest.TestCase):
         self.assertEqual(list(tree_types["optional"].keys())[-1], "view_mode")
 
         # Check default view_mode settings
-        self.assertEqual(picker_types["optional"]["view_mode"][1]["default"], "Deck (卡片流)")
-        self.assertEqual(tree_types["optional"]["view_mode"][1]["default"], "Tree (关系树)")
+        self.assertEqual(picker_types["optional"]["view_mode"][1]["default"], "Deck")
+        self.assertEqual(tree_types["optional"]["view_mode"][1]["default"], "Tree")
 
         # 3. Test backward-compatibility: call without view_mode (as old workflow would)
-        res1 = picker_node.pick_clip(project_name="Test_Empty_Proj_1", mode="Auto (首段全新 / 后续自动接力)")
+        res1 = picker_node.pick_clip(project_name="Test_Empty_Proj_1", mode="Auto")
         self.assertIn("result", res1)
         self.assertEqual(res1["result"][4], "[INITIAL_GENERATION]")
 
         # 4. Call tree picker with view_mode explicitly passed
-        res2 = tree_node.pick_clip(project_name="Test_Empty_Proj_2", mode="Auto (首段全新 / 后续自动接力)", view_mode="Tree (关系树)")
+        res2 = tree_node.pick_clip(project_name="Test_Empty_Proj_2", mode="Auto", view_mode="Tree")
         self.assertIn("result", res2)
         self.assertEqual(res2["result"][4], "[INITIAL_GENERATION]")
 

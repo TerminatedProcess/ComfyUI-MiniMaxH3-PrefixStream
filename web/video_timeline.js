@@ -49,7 +49,7 @@ app.registerExtension({
                 const autoAdv = this.widgets?.find(w => w.name === "auto_advance");
                 if (autoAdv) {
                     if (typeof autoAdv.value === "number" || (autoAdv.options?.values && !autoAdv.options.values.includes(autoAdv.value))) {
-                        autoAdv.value = "None (手动控制)";
+                        autoAdv.value = "None";
                     }
                 }
                 if (this._probeVideoImmediate) {
@@ -91,7 +91,7 @@ function setupTimelineWidget(node, nodeTypeName) {
     const autoAdvWidget = node.widgets?.find(w => w.name === "auto_advance");
     if (autoAdvWidget) {
         if (typeof autoAdvWidget.value === "number" || (autoAdvWidget.options?.values && !autoAdvWidget.options.values.includes(autoAdvWidget.value))) {
-            autoAdvWidget.value = "None (手动控制)";
+            autoAdvWidget.value = "None";
         }
     }
 
@@ -108,7 +108,7 @@ function setupTimelineWidget(node, nodeTypeName) {
     const titleGroup = document.createElement("div");
     titleGroup.className = "minimax-timeline-title-group";
     titleGroup.innerHTML = `
-        <span>${isSlicer ? "🎬 视频智能切片工作台" : "🧩 回填总装时间轴"}</span>
+        <span>${isSlicer ? "🎬 Video Chunk Slicer Workbench" : "🧩 Patch Reassembly Timeline"}</span>
         <span class="minimax-timeline-project-badge" id="project-badge">No Video</span>
         <span class="minimax-timeline-stats-badge" id="stats-badge">0%</span>
     `;
@@ -119,8 +119,8 @@ function setupTimelineWidget(node, nodeTypeName) {
     if (isSlicer) {
         const nextBtn = document.createElement("button");
         nextBtn.className = "minimax-timeline-btn primary";
-        nextBtn.innerHTML = "⏭️ 下一段";
-        nextBtn.title = "自动切换并跳转到下一个切片段落";
+        nextBtn.innerHTML = "⏭️ Next Chunk";
+        nextBtn.title = "Switch to and jump to the next chunk";
         nextBtn.onclick = (e) => {
             e.stopPropagation();
             advanceChunk(1);
@@ -129,8 +129,8 @@ function setupTimelineWidget(node, nodeTypeName) {
 
         const nextUneditedBtn = document.createElement("button");
         nextUneditedBtn.className = "minimax-timeline-btn";
-        nextUneditedBtn.innerHTML = "🎯 下一未编辑";
-        nextUneditedBtn.title = "自动寻找并跳转到下一个尚未编辑或遗漏的分段";
+        nextUneditedBtn.innerHTML = "🎯 Next Unedited";
+        nextUneditedBtn.title = "Find and jump to the next chunk that is unedited or missed";
         nextUneditedBtn.onclick = (e) => {
             e.stopPropagation();
             jumpToNextUnedited();
@@ -139,8 +139,8 @@ function setupTimelineWidget(node, nodeTypeName) {
     } else {
         const exportBtn = document.createElement("button");
         exportBtn.className = "minimax-timeline-btn primary";
-        exportBtn.innerHTML = "🎬 导出全片 MP4";
-        exportBtn.title = "直接将已回填缝合的长视频与音频压制导出为 H.264 MP4 文件至 output 目录";
+        exportBtn.innerHTML = "🎬 Export Full MP4";
+        exportBtn.title = "Encode the patched and stitched long video and audio directly to an H.264 MP4 file in the output directory";
         exportBtn.onclick = async (e) => {
             e.stopPropagation();
             await exportMasterVideo(exportBtn);
@@ -149,8 +149,8 @@ function setupTimelineWidget(node, nodeTypeName) {
 
         const resetChunkBtn = document.createElement("button");
         resetChunkBtn.className = "minimax-timeline-btn";
-        resetChunkBtn.innerHTML = "↩️ 重置当前段";
-        resetChunkBtn.title = "将当前段标记为未编辑重新生成";
+        resetChunkBtn.innerHTML = "↩️ Reset Current Chunk";
+        resetChunkBtn.title = "Mark the current chunk as unedited so it can be regenerated";
         resetChunkBtn.onclick = async (e) => {
             e.stopPropagation();
             await resetActiveChunk();
@@ -161,7 +161,7 @@ function setupTimelineWidget(node, nodeTypeName) {
     const refreshBtn = document.createElement("button");
     refreshBtn.className = "minimax-timeline-btn";
     refreshBtn.innerHTML = "🔄";
-    refreshBtn.title = "重新探测并同步视频与时间轴状态";
+    refreshBtn.title = "Re-detect and sync the video and timeline state";
     refreshBtn.onclick = (e) => {
         e.stopPropagation();
         probeVideo(true);
@@ -183,11 +183,11 @@ function setupTimelineWidget(node, nodeTypeName) {
         const presetBar = document.createElement("div");
         presetBar.className = "minimax-preset-capsules";
         presetBar.innerHTML = `
-            <span style="color:#64748b;font-weight:600;font-size:10px;">⚡ 推荐预设:</span>
-            <button class="preset-capsule primary" data-w="1344" data-h="768" data-len="124" title="MiniMax 官方默认推荐 (1344x768 / 124帧 / 16:9)">🌟 MiniMax标配 (1344x768)</button>
-            <button class="preset-capsule" data-w="1280" data-h="720" data-len="124" title="标准 720p 宽屏 (1280x720)">720p</button>
-            <button class="preset-capsule" data-w="1920" data-h="1080" data-len="124" title="全高清 1080p (1920x1080)">1080p</button>
-            <button class="preset-capsule" data-w="0" data-h="0" title="保持原视频自身原始分辨率">原尺寸</button>
+            <span style="color:#64748b;font-weight:600;font-size:10px;">⚡ Presets:</span>
+            <button class="preset-capsule primary" data-w="1344" data-h="768" data-len="124" title="MiniMax official default (1344x768 / 124 frames / 16:9)">🌟 MiniMax Default (1344x768)</button>
+            <button class="preset-capsule" data-w="1280" data-h="720" data-len="124" title="Standard 720p widescreen (1280x720)">720p</button>
+            <button class="preset-capsule" data-w="1920" data-h="1080" data-len="124" title="Full HD 1080p (1920x1080)">1080p</button>
+            <button class="preset-capsule" data-w="0" data-h="0" title="Keep the original video resolution">Original</button>
         `;
         presetBar.querySelectorAll(".preset-capsule").forEach(btn => {
             btn.onclick = (e) => {
@@ -227,7 +227,7 @@ function setupTimelineWidget(node, nodeTypeName) {
 
         const placeholder = document.createElement("div");
         placeholder.className = "minimax-video-placeholder";
-        placeholder.innerHTML = "<span>🎞️ 选择或上传视频后将在此实时预览</span>";
+        placeholder.innerHTML = "<span>🎞️ Select or upload a video to preview it here</span>";
 
         viewport.appendChild(videoEl);
         viewport.appendChild(placeholder);
@@ -242,22 +242,22 @@ function setupTimelineWidget(node, nodeTypeName) {
 
         const playBtn = document.createElement("button");
         playBtn.className = "player-btn";
-        playBtn.innerHTML = "▶ 播放";
+        playBtn.innerHTML = "▶ Play";
         playBtn.onclick = (e) => {
             e.stopPropagation();
             if (videoEl.paused) {
                 videoEl.play();
-                playBtn.innerHTML = "⏸ 暂停";
+                playBtn.innerHTML = "⏸ Pause";
             } else {
                 videoEl.pause();
-                playBtn.innerHTML = "▶ 播放";
+                playBtn.innerHTML = "▶ Play";
             }
         };
 
         const prevFrameBtn = document.createElement("button");
         prevFrameBtn.className = "player-btn";
         prevFrameBtn.innerHTML = "◀ -1F";
-        prevFrameBtn.title = "后退 1 帧";
+        prevFrameBtn.title = "Back 1 frame";
         prevFrameBtn.onclick = (e) => {
             e.stopPropagation();
             stepFrame(-1);
@@ -266,7 +266,7 @@ function setupTimelineWidget(node, nodeTypeName) {
         const nextFrameBtn = document.createElement("button");
         nextFrameBtn.className = "player-btn";
         nextFrameBtn.innerHTML = "+1F ▶";
-        nextFrameBtn.title = "前进 1 帧";
+        nextFrameBtn.title = "Forward 1 frame";
         nextFrameBtn.onclick = (e) => {
             e.stopPropagation();
             stepFrame(1);
@@ -274,19 +274,19 @@ function setupTimelineWidget(node, nodeTypeName) {
 
         const loopBtn = document.createElement("button");
         loopBtn.className = "player-btn active";
-        loopBtn.innerHTML = "🔁 循环当前段: 开";
-        loopBtn.title = "开启后播放到当前段末尾会自动回到起始帧循环播放";
+        loopBtn.innerHTML = "🔁 Loop chunk: On";
+        loopBtn.title = "When on, playback loops back to the start frame at the end of the current chunk";
         loopBtn.onclick = (e) => {
             e.stopPropagation();
             loopSelectionEnabled = !loopSelectionEnabled;
             loopBtn.className = `player-btn ${loopSelectionEnabled ? 'active' : ''}`;
-            loopBtn.innerHTML = loopSelectionEnabled ? "🔁 循环当前段: 开" : "🔁 循环当前段: 关";
+            loopBtn.innerHTML = loopSelectionEnabled ? "🔁 Loop chunk: On" : "🔁 Loop chunk: Off";
         };
 
         const markInBtn = document.createElement("button");
         markInBtn.className = "player-btn mark-btn";
-        markInBtn.innerHTML = "[ 入点";
-        markInBtn.title = "将当前播放帧设为自由区间起始帧 (靠近上一段边缘时自动吸附)";
+        markInBtn.innerHTML = "[ In";
+        markInBtn.title = "Set the current frame as the start of the custom range (snaps automatically near the previous chunk's edge)";
         markInBtn.onclick = (e) => {
             e.stopPropagation();
             markIn();
@@ -294,8 +294,8 @@ function setupTimelineWidget(node, nodeTypeName) {
 
         const markOutBtn = document.createElement("button");
         markOutBtn.className = "player-btn mark-btn";
-        markOutBtn.innerHTML = "] 出点";
-        markOutBtn.title = "将当前播放帧设为自由区间结束帧";
+        markOutBtn.innerHTML = "] Out";
+        markOutBtn.title = "Set the current frame as the end of the custom range";
         markOutBtn.onclick = (e) => {
             e.stopPropagation();
             markOut();
@@ -303,8 +303,8 @@ function setupTimelineWidget(node, nodeTypeName) {
 
         const snapBtn = document.createElement("button");
         snapBtn.className = "player-btn snap-btn";
-        snapBtn.innerHTML = "🧲 磁吸接上一段";
-        snapBtn.title = "自动将起始帧精准吸附至上一已编辑片段的结束帧，杜绝断层或重复";
+        snapBtn.innerHTML = "🧲 Snap to Previous";
+        snapBtn.title = "Snap the start frame exactly to the end frame of the previous edited segment, avoiding gaps or repeats";
         snapBtn.onclick = (e) => {
             e.stopPropagation();
             snapToPreviousEnd();
@@ -324,7 +324,7 @@ function setupTimelineWidget(node, nodeTypeName) {
         const timecode = document.createElement("div");
         timecode.className = "minimax-timecode-badge";
         timecode.id = "player-timecode";
-        timecode.innerText = "00:00.0 / 00:00.0 | 帧 0";
+        timecode.innerText = "00:00.0 / 00:00.0 | Frame 0";
 
         rightGroup.appendChild(timecode);
         controls.appendChild(leftGroup);
@@ -336,11 +336,11 @@ function setupTimelineWidget(node, nodeTypeName) {
         const capsuleBar = document.createElement("div");
         capsuleBar.className = "minimax-preset-capsules";
         capsuleBar.innerHTML = `
-            <span>H3预设长度:</span>
-            <span class="preset-capsule" data-len="39">⚡ 39帧 (1.6s)</span>
-            <span class="preset-capsule" data-len="90">⚡ 90帧 (3.75s)</span>
-            <span class="preset-capsule" data-len="124">⚡ 124帧 (5.16s)</span>
-            <span class="preset-capsule" data-len="141">⚡ 141帧 (5.87s)</span>
+            <span>H3 length presets:</span>
+            <span class="preset-capsule" data-len="39">⚡ 39 frames (1.6s)</span>
+            <span class="preset-capsule" data-len="90">⚡ 90 frames (3.75s)</span>
+            <span class="preset-capsule" data-len="124">⚡ 124 frames (5.16s)</span>
+            <span class="preset-capsule" data-len="141">⚡ 141 frames (5.87s)</span>
         `;
         capsuleBar.querySelectorAll(".preset-capsule").forEach(cap => {
             cap.onclick = (e) => {
@@ -378,12 +378,12 @@ function setupTimelineWidget(node, nodeTypeName) {
     footer.className = "minimax-timeline-footer";
     footer.innerHTML = `
         <div class="minimax-timeline-legend">
-            <div class="legend-item"><div class="legend-dot completed"></div>已编辑</div>
-            <div class="legend-item"><div class="legend-dot active"></div>当前段</div>
-            <div class="legend-item"><div class="legend-dot unprocessed"></div>未编辑</div>
-            <div class="legend-item"><div class="legend-dot gap"></div>⚠️漏编</div>
+            <div class="legend-item"><div class="legend-dot completed"></div>Completed</div>
+            <div class="legend-item"><div class="legend-dot active"></div>Current</div>
+            <div class="legend-item"><div class="legend-dot unprocessed"></div>Unedited</div>
+            <div class="legend-item"><div class="legend-dot gap"></div>⚠️ Missed</div>
         </div>
-        <div class="minimax-timeline-details" id="timeline-details">正在加载状态...</div>
+        <div class="minimax-timeline-details" id="timeline-details">Loading status...</div>
     `;
     container.appendChild(footer);
 
@@ -411,7 +411,7 @@ function setupTimelineWidget(node, nodeTypeName) {
             const totalSec = videoEl.duration || (cachedMeta?.total_frames ? cachedMeta.total_frames / fps : 0);
 
             if (timecodeEl) {
-                timecodeEl.innerText = `${formatTime(curSec)} / ${formatTime(totalSec)} | 帧: ${curFrame}`;
+                timecodeEl.innerText = `${formatTime(curSec)} / ${formatTime(totalSec)} | Frame: ${curFrame}`;
             }
 
             // Update playhead position smoothly
@@ -434,7 +434,7 @@ function setupTimelineWidget(node, nodeTypeName) {
 
         videoEl.onended = () => {
             const playBtn = container.querySelector(".player-left-group .player-btn");
-            if (playBtn) playBtn.innerHTML = "▶ 播放";
+            if (playBtn) playBtn.innerHTML = "▶ Play";
         };
     }
 
@@ -477,7 +477,7 @@ function setupTimelineWidget(node, nodeTypeName) {
         const newEnd = Math.min(totalFrames, snapFrame + defSpan);
 
         if (modeWidget && !modeWidget.value?.includes("Custom Range")) {
-            modeWidget.value = "Custom Range (自由区间)";
+            modeWidget.value = "Custom Range";
             if (modeWidget.callback) modeWidget.callback(modeWidget.value);
         }
         if (startWidget) {
@@ -494,7 +494,7 @@ function setupTimelineWidget(node, nodeTypeName) {
             videoEl.currentTime = snapFrame / fps;
         }
 
-        showSnapToast(`🧲 已磁吸对齐上一段末尾 (第 ${snapFrame} 帧，选区 ${snapFrame}~${newEnd} 帧)`);
+        showSnapToast(`🧲 Snapped to end of previous chunk (frame ${snapFrame}, selection ${snapFrame}~${newEnd})`);
         renderTimeline();
     }
 
@@ -524,7 +524,7 @@ function setupTimelineWidget(node, nodeTypeName) {
         const defSpan = parseInt(chunkLenWidget?.value || 120, 10);
 
         if (modeWidget && !modeWidget.value?.includes("Custom Range")) {
-            modeWidget.value = "Custom Range (自由区间)";
+            modeWidget.value = "Custom Range";
             if (modeWidget.callback) modeWidget.callback(modeWidget.value);
         }
         if (startWidget) {
@@ -537,7 +537,7 @@ function setupTimelineWidget(node, nodeTypeName) {
             if (endWidget.callback) endWidget.callback(newEnd);
         }
 
-        showSnapToast(didSnap ? `🧲 已自动吸附至上一段末尾 (第 ${curFrame} 帧)` : `📍 已设入点: 第 ${curFrame} 帧`);
+        showSnapToast(didSnap ? `🧲 Auto-snapped to end of previous chunk (frame ${curFrame})` : `📍 In point set: frame ${curFrame}`);
         renderTimeline();
     }
 
@@ -555,7 +555,7 @@ function setupTimelineWidget(node, nodeTypeName) {
         curFrame = Math.max(curStart + 1, Math.min(curFrame, totalFrames));
 
         if (modeWidget && !modeWidget.value?.includes("Custom Range")) {
-            modeWidget.value = "Custom Range (自由区间)";
+            modeWidget.value = "Custom Range";
             if (modeWidget.callback) modeWidget.callback(modeWidget.value);
         }
         if (endWidget) {
@@ -563,7 +563,7 @@ function setupTimelineWidget(node, nodeTypeName) {
             if (endWidget.callback) endWidget.callback(curFrame);
         }
 
-        showSnapToast(`📍 已设出点: 第 ${curFrame} 帧 (长度: ${curFrame - curStart} 帧)`);
+        showSnapToast(`📍 Out point set: frame ${curFrame} (length: ${curFrame - curStart} frames)`);
         renderTimeline();
     }
 
@@ -602,7 +602,7 @@ function setupTimelineWidget(node, nodeTypeName) {
                 endWidget.value = newEf;
                 if (endWidget.callback) endWidget.callback(newEf);
             }
-            showSnapToast(`⚡ 自由区间长度已调整为 ${targetLen} 帧 (${sf}~${newEf} 帧)`);
+            showSnapToast(`⚡ Custom range length set to ${targetLen} frames (${sf}~${newEf})`);
             renderTimeline();
             return;
         }
@@ -668,8 +668,8 @@ function setupTimelineWidget(node, nodeTypeName) {
                         if (projectBadge) projectBadge.innerText = projectName;
                         if (details) {
                             details.innerHTML = isConnected
-                                ? `<span>⏳ 项目 [${projectName}] 已连接，运行后自动显示各段拼接进度</span>`
-                                : `<span>🔗 请将切片器 (Slicer) 的 slice_context 连入此节点</span>`;
+                                ? `<span>⏳ Project [${projectName}] connected; stitching progress per chunk is shown automatically after a run</span>`
+                                : `<span>🔗 Connect the Slicer's slice_context to this node</span>`;
                         }
                     }
                 }
@@ -697,7 +697,7 @@ function setupTimelineWidget(node, nodeTypeName) {
             const placeholder = container.querySelector(".minimax-video-placeholder");
             if (placeholder) {
                 placeholder.style.display = "flex";
-                placeholder.innerHTML = "<span>🎞️ 请在上方下拉框选择视频文件</span>";
+                placeholder.innerHTML = "<span>🎞️ Select a video file in the dropdown above</span>";
             }
             isProbing = false;
             return;
@@ -772,7 +772,7 @@ function setupTimelineWidget(node, nodeTypeName) {
         const srcFile = cachedMeta.source_video_path ? cachedMeta.source_video_path.split(/[\\/]/).pop() : (cachedMeta.project_name || "Video");
         if (projectBadge) projectBadge.innerText = srcFile;
         if (statsBadge) {
-            statsBadge.innerText = `${covPct}% 已组装`;
+            statsBadge.innerText = `${covPct}% assembled`;
             statsBadge.className = `minimax-timeline-stats-badge ${cachedMeta.is_fully_assembled ? 'all-done' : (gaps.length > 0 && covPct > 0 ? 'has-gap' : '')}`;
         }
         const progressFill = container.querySelector("#progress-fill");
@@ -822,7 +822,7 @@ function setupTimelineWidget(node, nodeTypeName) {
                 cBlock.style.left = `${leftPct}%`;
                 cBlock.style.width = `${widthPct}%`;
                 cBlock.innerText = `#${c.chunk_index}`;
-                cBlock.title = `已完成片段 #${c.chunk_index} (${sf}~${ef}帧, ${formatTime(sf/fps)}~${formatTime(ef/fps)})\n点击在上方播放此段`;
+                cBlock.title = `Completed chunk #${c.chunk_index} (frames ${sf}~${ef}, ${formatTime(sf/fps)}~${formatTime(ef/fps)})\nClick to play this chunk above`;
                 cBlock.onclick = (e) => {
                     e.stopPropagation();
                     if (videoEl) {
@@ -845,7 +845,7 @@ function setupTimelineWidget(node, nodeTypeName) {
                 gBlock.className = "minimax-custom-gap-block";
                 gBlock.style.left = `${leftPct}%`;
                 gBlock.style.width = `${widthPct}%`;
-                gBlock.title = `⚠️ 未完成/漏编区间 (${sf}~${ef}帧)`;
+                gBlock.title = `⚠️ Unfinished/missed range (frames ${sf}~${ef})`;
                 blocksBar.appendChild(gBlock);
             });
 
@@ -863,7 +863,7 @@ function setupTimelineWidget(node, nodeTypeName) {
             selBand.style.left = `${selLeftPct}%`;
             selBand.style.width = `${selWidthPct}%`;
             selBand.innerHTML = `
-                <div class="selection-label">🎯 自由选区 ${curSf}~${curEf}帧</div>
+                <div class="selection-label">🎯 Custom range ${curSf}~${curEf}</div>
                 <div class="selection-sub">${dur.toFixed(2)}s (${formatTime(curSf/fps)}~${formatTime(curEf/fps)})</div>
             `;
             blocksBar.appendChild(selBand);
@@ -872,8 +872,8 @@ function setupTimelineWidget(node, nodeTypeName) {
             const isSnapped = completedChunks.some(c => c.end_frame === curSf) || curSf === 0;
 
             if (details) {
-                const snapBadge = isSnapped ? " | 🧲 已磁吸对齐" : "";
-                details.innerText = `🎯 自由选区: ${curSf}~${curEf}帧 (${formatTime(curSf/fps)}~${formatTime(curEf/fps)}) | 长度: ${curEf - curSf}帧 (${dur.toFixed(2)}s)${snapBadge} | 组装完成度: ${covPct}%`;
+                const snapBadge = isSnapped ? " | 🧲 Snapped" : "";
+                details.innerText = `🎯 Custom range: frames ${curSf}~${curEf} (${formatTime(curSf/fps)}~${formatTime(curEf/fps)}) | Length: ${curEf - curSf} frames (${dur.toFixed(2)}s)${snapBadge} | Assembly: ${covPct}%`;
             }
 
         } else {
@@ -906,7 +906,7 @@ function setupTimelineWidget(node, nodeTypeName) {
                     <div class="chunk-time">${stTime}</div>
                 `;
 
-                block.title = `分段 #${cIdx} (${c.start_frame}~${c.end_frame}帧, ${stTime}~${edTime})\n点击选中并在上方播放此段`;
+                block.title = `Chunk #${cIdx} (frames ${c.start_frame}~${c.end_frame}, ${stTime}~${edTime})\nClick to select and play this chunk above`;
 
                 block.onclick = (e) => {
                     e.stopPropagation();
@@ -917,7 +917,7 @@ function setupTimelineWidget(node, nodeTypeName) {
                     }
                     const mWidget = node.widgets?.find(w => w.name === "slice_mode");
                     if (mWidget) {
-                        mWidget.value = "Auto Chunk Grid (网格切分)";
+                        mWidget.value = "Auto Chunk Grid";
                     }
                     if (videoEl) {
                         isSeeking = true;
@@ -938,16 +938,16 @@ function setupTimelineWidget(node, nodeTypeName) {
                     const sf = activeChunk ? activeChunk.start_frame : actSf;
                     const ef = activeChunk ? activeChunk.end_frame : actEf;
                     const dur = (ef - sf) / fps;
-                    details.innerText = `选中 #${activeIdx}: ${sf}~${ef}帧 (${formatTime(sf/fps)}~${formatTime(ef/fps)}) | 长度: ${ef - sf}帧 (${dur.toFixed(2)}s)`;
+                    details.innerText = `Selected #${activeIdx}: frames ${sf}~${ef} (${formatTime(sf/fps)}~${formatTime(ef/fps)}) | Length: ${ef - sf} frames (${dur.toFixed(2)}s)`;
                 } else {
                     const doneCount = completedIndices.size;
                     const totalCount = chunks.length;
                     if (covPct >= 100) {
-                        details.innerHTML = `<span style="color:#10b981;font-weight:bold;">🎉 全长视频已 100% 拼接完成！所有分段均已缝合到位。可点击右上角【🎬 导出全片 MP4】。</span>`;
+                        details.innerHTML = `<span style="color:#10b981;font-weight:bold;">🎉 Full-length video is 100% stitched! All chunks are in place. Click [🎬 Export Full MP4] at the top right.</span>`;
                     } else {
                         const activeChunk = chunks.find(c => c.chunk_index === activeIdx);
-                        const selInfo = activeChunk ? ` | 选中 #${activeIdx} (${activeChunk.status === 'completed' ? '已回填' : '未回填'})` : '';
-                        details.innerText = `总装进度: ${covPct}% (已缝合 ${doneCount}/${totalCount} 段)${selInfo}`;
+                        const selInfo = activeChunk ? ` | Selected #${activeIdx} (${activeChunk.status === 'completed' ? 'patched' : 'not patched'})` : '';
+                        details.innerText = `Assembly progress: ${covPct}% (${doneCount}/${totalCount} chunks stitched)${selInfo}`;
                     }
                 }
             }
@@ -957,7 +957,7 @@ function setupTimelineWidget(node, nodeTypeName) {
     async function exportMasterVideo(targetBtn) {
         const projectName = getResolvedProjectName();
         const origHtml = targetBtn.innerHTML;
-        targetBtn.innerHTML = "⏳ 正在压制导出...";
+        targetBtn.innerHTML = "⏳ Encoding export...";
         targetBtn.disabled = true;
 
         try {
@@ -968,18 +968,18 @@ function setupTimelineWidget(node, nodeTypeName) {
             });
             const data = await res.json();
             if (data.success) {
-                alert(`🎉 恭喜！长视频完整成品已导出成功！\n\n` +
-                      `📁 文件名: ${data.file_name}\n` +
-                      `⏱️ 时长: ${data.duration} 秒 (${data.total_frames} 帧 @ ${data.fps}fps)\n` +
-                      `📐 分辨率: ${data.width}x${data.height}\n` +
-                      `💾 文件大小: ${data.file_size_mb} MB\n` +
-                      `🎵 包含音频: ${data.has_audio ? '是' : '否'}\n\n` +
-                      `已保存至 ComfyUI 输出目录:\n${data.file_path}`);
+                alert(`🎉 Done! The full long video was exported successfully!\n\n` +
+                      `📁 File name: ${data.file_name}\n` +
+                      `⏱️ Duration: ${data.duration} s (${data.total_frames} frames @ ${data.fps}fps)\n` +
+                      `📐 Resolution: ${data.width}x${data.height}\n` +
+                      `💾 File size: ${data.file_size_mb} MB\n` +
+                      `🎵 Includes audio: ${data.has_audio ? 'Yes' : 'No'}\n\n` +
+                      `Saved to the ComfyUI output directory:\n${data.file_path}`);
             } else {
-                alert(`⚠️ 导出未完成: ${data.error || "未知错误"}`);
+                alert(`⚠️ Export failed: ${data.error || "Unknown error"}`);
             }
         } catch (err) {
-            alert(`⚠️ 导出请求异常: ${err.message}`);
+            alert(`⚠️ Export request error: ${err.message}`);
         } finally {
             targetBtn.innerHTML = origHtml;
             targetBtn.disabled = false;
@@ -1019,7 +1019,7 @@ function setupTimelineWidget(node, nodeTypeName) {
                 videoEl.currentTime = nextSf / (cachedMeta.fps || 24.0);
                 videoEl.play();
             }
-            showSnapToast(`⏭️ 自由区间已递进: ${nextSf}~${nextEf} 帧`);
+            showSnapToast(`⏭️ Custom range advanced: ${nextSf}~${nextEf}`);
             renderTimeline();
             return;
         }
@@ -1032,7 +1032,7 @@ function setupTimelineWidget(node, nodeTypeName) {
         chunkIndexWidget.value = Math.max(0, nextVal);
         if (chunkIndexWidget.callback) chunkIndexWidget.callback(chunkIndexWidget.value);
 
-        if (modeWidget) modeWidget.value = "Auto Chunk Grid (网格切分)";
+        if (modeWidget) modeWidget.value = "Auto Chunk Grid";
 
         const { startFrame } = getActiveWindow();
         if (videoEl && cachedMeta) {
@@ -1059,7 +1059,7 @@ function setupTimelineWidget(node, nodeTypeName) {
             chunkIndexWidget.value = target.chunk_index;
             if (chunkIndexWidget.callback) chunkIndexWidget.callback(target.chunk_index);
             const modeWidget = node.widgets?.find(w => w.name === "slice_mode");
-            if (modeWidget) modeWidget.value = "Auto Chunk Grid (网格切分)";
+            if (modeWidget) modeWidget.value = "Auto Chunk Grid";
             if (videoEl) {
                 isSeeking = true;
                 videoEl.currentTime = target.start_frame / (cachedMeta.fps || 24.0);
@@ -1067,7 +1067,7 @@ function setupTimelineWidget(node, nodeTypeName) {
             }
             renderTimeline();
         } else {
-            alert("🎉 全片所有分段均已编辑完成！无未完成或遗漏段落。");
+            alert("🎉 All chunks are edited! No unfinished or missed chunks.");
         }
     }
 
@@ -1076,7 +1076,7 @@ function setupTimelineWidget(node, nodeTypeName) {
         const chunkIndexWidget = node.widgets?.find(w => w.name === "chunk_index");
         const activeIdx = chunkIndexWidget ? parseInt(chunkIndexWidget.value || 0, 10) : selectedChunkIdx;
 
-        if (!confirm(`确定重置分段 #${activeIdx} 的编辑状态吗？`)) return;
+        if (!confirm(`Reset the edit state of chunk #${activeIdx}?`)) return;
 
         try {
             const res = await api.fetchApi("/minimax/timeline/reset_chunk", {
@@ -1095,10 +1095,10 @@ function setupTimelineWidget(node, nodeTypeName) {
     node._onExecutedHook = (message) => {
         if (isSlicer) {
             const autoAdv = node.widgets?.find(w => w.name === "auto_advance")?.value || "";
-            if (autoAdv.includes("Next Chunk") || autoAdv.includes("顺序下一段")) {
+            if (autoAdv.includes("Next Chunk")) {
                 console.log("[MiniMax Timeline] Auto-advancing chunk index (+1)...");
                 advanceChunk(1);
-            } else if (autoAdv.includes("Next Unedited") || autoAdv.includes("下一未编辑")) {
+            } else if (autoAdv.includes("Next Unedited")) {
                 console.log("[MiniMax Timeline] Auto-jumping to next unedited chunk...");
                 jumpToNextUnedited();
             }

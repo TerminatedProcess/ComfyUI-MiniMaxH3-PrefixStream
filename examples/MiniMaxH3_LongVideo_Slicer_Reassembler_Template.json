@@ -25,7 +25,7 @@
         {"name": "prev_last_frame", "type": "IMAGE", "links": []},
         {"name": "prev_ref_frames", "type": "IMAGE", "links": []}
       ],
-      "title": "🎬 MiniMax Video Chunk Slicer (长视频智能切片工作台)",
+      "title": "🎬 MiniMax Video Chunk Slicer",
       "widgets_values": [
         "none",
         "Video_Edit_Project",
@@ -34,12 +34,12 @@
         1344,
         768,
         24.0,
-        "Auto Chunk Grid (网格切分)",
+        "Auto Chunk Grid",
         0,
         124,
-        "Next Chunk (顺序下一段)",
+        "Next Chunk",
         16,
-        "Current Chunk First Frame (当前片段首帧)"
+        "Current Chunk First Frame"
       ]
     },
     {
@@ -65,7 +65,7 @@
         {"name": "loaded_width🟦", "type": "INT", "links": []},
         {"name": "loaded_height🟦", "type": "INT", "links": []}
       ],
-      "title": "VHS Video Info (参数读取)"
+      "title": "VHS Video Info"
     },
     {
       "id": 3,
@@ -77,9 +77,9 @@
       "mode": 0,
       "inputs": [],
       "outputs": [],
-      "title": "💡 连线与极简使用说明",
+      "title": "💡 Wiring and Quick Start",
       "widgets_values": [
-        "【长视频切片与自动缝合模板】\n\n1. 在左侧切片器中下拉选择您的长视频文件（>15秒，无论多长均零显存开销）。\n2. 推荐分辨率设为 1344x768，帧长 124（点击快速预设胶囊即可一键填入）。\n3. 将 chunk_images 接入您的 MiniMax H3 / SAM3 大模型重绘与编辑链路。\n4. [新增连线] 若下游生成模型需要上一段画面作为参考：\n   - 图片参考（如 I2V 首帧/图生视频参考）：将 prev_last_frame 连入参考图端口；\n   - 视频参考（如 动作延续/前缀缓存）：将 prev_ref_frames 连入参考视频/上下文端口；\n   - 系统会自动在后续段切片时提取上一段【已编辑】的最终成果帧！\n5. 将大模型生成的画面接入右侧【回填缝合器】的 edited_images，并将 slice_context 连入。\n6. 切片器将 auto_advance 设为【Next Chunk (顺序下一段)】，Queue 数量设为总段数，点击一次即可全自动连续切片、修图与缝合！\n7. 编辑完成后，直接在回填器界面点击【🎬 导出全片 MP4】即可直接获得带声成品视频！"
+        "[Long-video chunking and auto-stitching template]\n\n1. In the Slicer on the left, pick your long video file from the dropdown (>15 s; any length uses zero extra VRAM).\n2. Recommended resolution is 1344x768 with a frame length of 124 (click a quick preset capsule to fill it in).\n3. Feed chunk_images into your MiniMax H3 / SAM3 repaint and editing chain.\n4. [New link] If the downstream generation model needs the previous segment's frames as a reference:\n   - Image reference (e.g. I2V first frame / image-to-video reference): connect prev_last_frame to the reference image port;\n   - Video reference (e.g. motion continuation / prefix cache): connect prev_ref_frames to the reference video/context port;\n   - When slicing later segments, the system automatically extracts the final result frames of the previous [edited] segment!\n5. Feed the model's generated frames into edited_images of the [Patch Reassembler] on the right, and connect slice_context.\n6. Set the Slicer's auto_advance to [Next Chunk] and the Queue count to the total number of chunks; one click then slices, edits and stitches everything automatically!\n7. When editing is done, click [🎬 Export Full MP4] in the Reassembler to get the finished video with sound directly!"
       ],
       "color": "#1e3a5f",
       "bgcolor": "#0d1b2a"
@@ -103,10 +103,10 @@
         {"name": "is_all_completed", "type": "BOOLEAN", "links": []},
         {"name": "timeline_summary", "type": "STRING", "links": []}
       ],
-      "title": "🧩 MiniMax Video Patch Reassembler (长视频回填总装器)",
+      "title": "🧩 MiniMax Video Patch Reassembler",
       "widgets_values": [
         2,
-        "Full Assembled Video (完整拼装长视频)",
+        "Full Assembled Video",
         true
       ]
     }
@@ -120,7 +120,7 @@
   "groups": [
     {
       "id": 1,
-      "title": "MiniMax H3 长视频切片与智能回填闭环系统",
+      "title": "MiniMax H3 Long-Video Chunking and Smart Patch-Back Loop",
       "bounding": [60, 220, 1520, 680],
       "color": "#0284c7"
     }

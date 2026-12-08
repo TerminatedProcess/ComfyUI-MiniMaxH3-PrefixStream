@@ -46,7 +46,7 @@ class TestClipBinAPI(unittest.TestCase):
             audio_tensor=audio,
             images=images,
             project_name=self.project_name,
-            shot_tag="Shot 1_雨夜登场",
+            shot_tag="Shot 1_Rainy_Night_Entrance",
             prompt="cyberpunk rain",
             rating=4
         )
@@ -57,7 +57,7 @@ class TestClipBinAPI(unittest.TestCase):
             audio_tensor=audio,
             images=images,
             project_name=self.project_name,
-            shot_tag="Shot 2B_拔刀",
+            shot_tag="Shot 2B_Draw_Sword",
             prompt="samurai sword neon",
             rating=5,
             parent_clip_id=meta1.clip_id
@@ -69,7 +69,7 @@ class TestClipBinAPI(unittest.TestCase):
         clips = data["clips"]
         self.assertEqual(clips[0]["clip_id"], meta2.clip_id)
         self.assertEqual(clips[0]["rating"], 5)
-        self.assertEqual(clips[0]["shot_tag"], "Shot 2B_拔刀")
+        self.assertEqual(clips[0]["shot_tag"], "Shot 2B_Draw_Sword")
         self.assertEqual(clips[0]["parent_clip_id"], meta1.clip_id)
         self.assertTrue(clips[0]["thumbnail_url"].startswith("/view?filename="))
 

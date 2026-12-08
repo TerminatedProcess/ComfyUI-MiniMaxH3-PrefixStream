@@ -224,7 +224,7 @@ class TestClipBin(unittest.TestCase):
             # 1. First run: Empty project with Auto mode -> should return Initial Mode (None latent)
             res_init = picker.pick_clip(
                 project_name="UnifiedProject",
-                mode="Auto (首段全新 / 后续自动接力)"
+                mode="Auto"
             )
             assert res_init["result"][0] is None
             assert res_init["result"][4] == "[INITIAL_GENERATION]"
@@ -235,7 +235,7 @@ class TestClipBin(unittest.TestCase):
             res_s1 = saver.save_clip(
                 latent=latent1,
                 project_name="UnifiedProject",
-                shot_tag="Auto (自动编号)"
+                shot_tag="Auto"
             )
             clip1_id = res_s1["result"][0]
             assert "Shot 1" in clip1_id or "Shot1" in clip1_id or "_Shot_1" in clip1_id or "Shot" in clip1_id
@@ -243,7 +243,7 @@ class TestClipBin(unittest.TestCase):
             # 3. Second run: Same project with Auto mode -> should automatically pick Clip 1!
             res_pick1 = picker.pick_clip(
                 project_name="UnifiedProject",
-                mode="Auto (首段全新 / 后续自动接力)"
+                mode="Auto"
             )
             assert res_pick1["result"][0] is not None
             assert res_pick1["result"][4] == clip1_id
@@ -254,7 +254,7 @@ class TestClipBin(unittest.TestCase):
             res_s2 = saver.save_clip(
                 latent=latent2,
                 project_name="UnifiedProject",
-                shot_tag="Auto (自动编号)"
+                shot_tag="Auto"
             )
             clip2_id = res_s2["result"][0]
             assert clip2_id != clip1_id
@@ -262,7 +262,7 @@ class TestClipBin(unittest.TestCase):
             # 5. Third run: Picks Clip 2
             res_pick2 = picker.pick_clip(
                 project_name="UnifiedProject",
-                mode="Auto (首段全新 / 后续自动接力)"
+                mode="Auto"
             )
             assert res_pick2["result"][4] == clip2_id
 

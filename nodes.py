@@ -149,11 +149,11 @@ class MiniMaxPrefixCacheConfigNode:
                     "Safe Native (Fallback)"
                 ], {
                     "default": "Native Masked AV (Recommended)",
-                    "tooltip": "Native Masked AV 将上一段 AV latent 直接复制到目标开头，并用 ComfyUI 原生 video/audio denoise mask 分别保护；Safe Native 是短片段或旧工作流的兼容备选。"
+                    "tooltip": "Native Masked AV copies the previous segment's AV latent directly to the start of the target and protects video/audio separately with ComfyUI's native denoise masks; Safe Native is a compatibility fallback for short clips or older workflows."
                 }),
                 "continuation_frames": (["39", "5", "22", "56", "73", "90", "107", "124", "141", "158", "175", "192"], {
                     "default": "39",
-                    "tooltip": "推荐默认 39 帧：1.625 秒 / 65 个音频 tick，音画时长精确对齐。5 帧仅约 0.208 秒 / 8 个 tick，音频上下文很短且需取整，声音接续可能不稳定。按 H3 的 17k+5 帧网格复制前缀。"
+                    "tooltip": "Recommended default is 39 frames: 1.625 s / 65 audio ticks, exact audio-video duration alignment. 5 frames is only about 0.208 s / 8 ticks; the audio context is very short and must be rounded, so audio continuity may be unstable. The prefix is copied on H3's 17k+5 frame grid."
                 }),
             },
             "optional": {
@@ -162,23 +162,23 @@ class MiniMaxPrefixCacheConfigNode:
                     "Full Previous Tail"
                 ], {
                     "default": "Match Video Handover",
-                    "tooltip": "Match Video Handover 按视频交接位置截取音频；Full Previous Tail 也保留被视频舍弃的尾部声音，可能导致音画交接位置不同。"
+                    "tooltip": "Match Video Handover cuts the audio at the video handover position; Full Previous Tail also keeps the tail audio that the video discards, which may make the audio and video handover positions differ."
                 }),
                 "audio_feather_ticks": ("INT", {
                     "default": 0, "min": 0, "max": 16, "step": 1,
-                    "tooltip": "仅 Masked Prefix 模式生效：音频前缀末尾允许重新生成的 tick 数。0 完全保护；大于 0 会释放部分音频，可能改变交接声音。开启 reference_noise 时强制为 0。"
+                    "tooltip": "Masked Prefix mode only: number of ticks at the end of the audio prefix that may be regenerated. 0 = fully protected; above 0 releases part of the audio and may change the handover sound. Forced to 0 when reference_noise is on."
                 }),
                 "video_context_denoise": ("FLOAT", {
                     "default": 0.0, "min": 0.0, "max": 1.0, "step": 0.01,
-                    "tooltip": "实验项：0 完全冻结视频前缀；大于 0 使用原生软遮罩允许修正历史上下文。可对比 0/0.03/0.06；可能改善历史斑纹，也可能破坏接缝和运动一致性，尚无 H3 画质验证。"
+                    "tooltip": "Experimental: 0 fully freezes the video prefix; above 0 uses a native soft mask that lets the history context be corrected. Compare 0/0.03/0.06; it may reduce history mottling but may also break seams and motion consistency, and has not been validated for H3 quality."
                 }),
                 "reference_noise": ("BOOLEAN", {
-                    "default": False, "label_on": "开启", "label_off": "关闭",
-                    "tooltip": "参考帧渐变注噪：所有档位均从 0.4 平滑降至末帧 0。使用带噪/干净两次 VAE 编码的差值作用于原始 latent，避免直接替换造成额外编码偏差。继承的音频不注噪。需接视频 vae 和上一段完整 latent；仅支持 Native Masked AV。"
+                    "default": False, "label_on": "On", "label_off": "Off",
+                    "tooltip": "Reference-frame gradient noise: every level ramps smoothly from 0.4 down to 0 at the last frame. The difference between the noisy and clean VAE encodes is applied to the original latent, avoiding the extra encoding bias of direct replacement. Inherited audio gets no noise. Requires the video vae and the previous segment's full latent; Native Masked AV only."
                 }),
                 "audio_continuation_mode": (["Masked Prefix", "Native Audio Guide"], {
                     "default": "Masked Prefix",
-                    "tooltip": "Masked Prefix 冻结目标音频前缀；Native Audio Guide 通过 H3 原生音频引导条件继承前段声音，目标音频正常生成，不使用音频冻结或 feather。实验选项，需对照验证听感。"
+                    "tooltip": "Masked Prefix freezes the target audio prefix; Native Audio Guide inherits the previous segment's sound through H3's native audio guidance condition, generates the target audio normally, and uses no audio freezing or feather. Experimental; verify by ear."
                 }),
             }
         }
@@ -369,11 +369,11 @@ class MiniMaxPrefixCacheApplierNode:
             },
             "optional": {
                 "cache_config": ("MINIMAX_CACHE_CONFIG",),
-                "context_latent": ("LATENT", {"tooltip": "上一段完整的 H3 音视频 LATENT。首段生成时留空。"}),
-                "target_latent": ("LATENT", {"tooltip": "连接 MiniMaxH3ReferenceToVideo 的目标 LATENT；Native Masked AV 会输出带独立音视频 noise_mask 的采样 latent。"}),
-                "identity_latent": ("LATENT", {"tooltip": "可选的固定人物/外观参考：原始参考图经 H3 VAE 编码的 latent，或首段完整 latent（仅取首帧）。续写时作为独立参考，不覆盖运动前缀。"}),
-                "continuation_model": ("MODEL", {"tooltip": "可选，仅在有 context_latent 的续写段使用。可连接经原生 LoRA 节点加载纠偏 LoRA 的模型；首段仍使用 model。不会自动下载或加载 LoRA。"}),
-                "vae": ("VAE", {"tooltip": "仅开启 reference_noise 时需要，连接原生 H3 视频 VAE。关闭注噪时不使用。"}),
+                "context_latent": ("LATENT", {"tooltip": "Full H3 audio-video LATENT of the previous segment. Leave empty for the first segment."}),
+                "target_latent": ("LATENT", {"tooltip": "Target LATENT from MiniMaxH3ReferenceToVideo; Native Masked AV outputs a sampling latent with separate audio and video noise_masks."}),
+                "identity_latent": ("LATENT", {"tooltip": "Optional fixed character/appearance reference: the original reference image encoded by the H3 VAE, or the first segment's full latent (first frame only). Used as an independent reference when continuing; does not overwrite the motion prefix."}),
+                "continuation_model": ("MODEL", {"tooltip": "Optional; used only for continuation segments that have a context_latent. Can take a model with a correction LoRA loaded via a native LoRA node; the first segment still uses model. Never downloads or loads a LoRA automatically."}),
+                "vae": ("VAE", {"tooltip": "Needed only when reference_noise is on; connect the native H3 video VAE. Unused when noise is off."}),
             }
         }
 
@@ -398,11 +398,11 @@ class MiniMaxPrefixCacheApplierNode:
         ctx_target = context_latent
         if cfg.reference_noise and ctx_target is not None:
             if not cfg.is_native_masked_av_mode():
-                raise ValueError("参考帧注噪需要 Native Masked AV 模式")
+                raise ValueError("Reference-frame noise requires Native Masked AV mode")
             if vae is None:
-                raise ValueError("开启 reference_noise 后，请将 H3 视频 VAE 连接到 Applier 的 vae 输入")
+                raise ValueError("With reference_noise on, connect the H3 video VAE to the Applier's vae input")
             if int(ctx_target.get("minimax_video_start_step", 0)) != 0:
-                raise ValueError("参考帧注噪需要上一段完整 latent，请使用采样器完整输出而非裁切后的 latent")
+                raise ValueError("Reference-frame noise needs the previous segment's full latent; use the sampler's full output, not the trimmed latent")
         if ctx_target is not None and continuation_model is not None:
             model = continuation_model
 
@@ -547,17 +547,17 @@ class MiniMaxTrimPrefixLatentNode:
             "required": {
                 "trim_frames": ("INT", {
                     "default": 0, "min": 0, "max": 124, "step": 1,
-                    "tooltip": "裁切的前置重叠帧数 (如 22 帧)。设为 0 且连接了 session/config 时将自动识别"
+                    "tooltip": "Number of leading overlap frames to trim (e.g. 22). If set to 0 and a session/config is connected, it is detected automatically"
                 }),
             },
             "optional": {
-                "images": ("IMAGE", {"tooltip": "【强烈推荐】解码后的完整画面。在像素空间裁切，彻底杜绝 VAE 闪烁与偏色！"}),
-                "audio": ("AUDIO", {"tooltip": "【强烈推荐】解码后的音频。精确同步毫秒级样本截断，杜绝音画不同步"}),
-                "latent": ("LATENT", {"tooltip": "原始采样 latent (可选，若已连接 images/audio 则无需裁切 latent)"}),
+                "images": ("IMAGE", {"tooltip": "[Strongly recommended] Fully decoded frames. Trims in pixel space, completely avoiding VAE flicker and color shifts!"}),
+                "audio": ("AUDIO", {"tooltip": "[Strongly recommended] Decoded audio. Sample-accurate millisecond trimming keeps audio and video in sync"}),
+                "latent": ("LATENT", {"tooltip": "Raw sampled latent (optional; no need to trim the latent if images/audio are connected)"}),
                 "session": ("MINIMAX_SESSION",),
                 "cache_config": ("MINIMAX_CACHE_CONFIG",),
                 "fps": ("FLOAT", {"default": 24.0, "min": 1.0, "max": 120.0}),
-                "match_tail": ("BOOLEAN", {"default": True, "tooltip": "尾部时长严格对齐：消除 H3 40Hz 音频与 24fps 画面约8ms的网格舍入累积误差"}),
+                "match_tail": ("BOOLEAN", {"default": True, "tooltip": "Strict tail duration alignment: removes the accumulated ~8 ms grid-rounding error between H3's 40Hz audio and 24fps video"}),
                 "video_latent": ("LATENT",),  # Backward compatibility alias
             }
         }
@@ -690,31 +690,31 @@ class MiniMaxLongVideoStitcherNode:
             "required": {
                 "trim_frames": ("INT", {
                     "default": 0, "min": 0, "max": 192, "step": 1,
-                    "tooltip": "当前片段在缝合前需要裁切的前缀帧数。设为 0 时若连接了 session/config 将自动获取"
+                    "tooltip": "Number of prefix frames to trim from the current segment before stitching. If 0 and a session/config is connected, it is obtained automatically"
                 }),
                 "crossfade_frames": ("INT", {
                     "default": 4, "min": 0, "max": 30, "step": 1,
-                    "tooltip": "画面重叠接缝处的余弦 S 曲线混合平滑过渡帧数 (推荐 2~6 帧)"
+                    "tooltip": "Number of frames for the cosine S-curve blend across the video overlap seam (recommended 2-6)"
                 }),
                 "luminance_match": ("BOOLEAN", {
                     "default": True,
-                    "tooltip": "自动检测并平滑纠正前后片段的全局亮度色差，杜绝接缝闪光"
+                    "tooltip": "Automatically detects and smoothly corrects global brightness differences between adjacent segments, preventing seam flashes"
                 }),
                 "luminance_fade_frames": ("INT", {
                     "default": 16, "min": 1, "max": 60, "step": 1,
-                    "tooltip": "亮度增益向原生亮度平滑回退过渡的帧数"
+                    "tooltip": "Number of frames over which the brightness gain eases back to the native brightness"
                 }),
                 "crossfade_ms": ("FLOAT", {
                     "default": 15.0, "min": 0.0, "max": 500.0, "step": 1.0,
-                    "tooltip": "音频接缝余弦淡化时长（毫秒）。保留重叠上下文时交叉淡化，否则在接缝两侧淡出/淡入，保持音画时长。"
+                    "tooltip": "Audio seam cosine fade duration (ms). Crossfades when the overlap context is kept; otherwise fades out/in on both sides of the seam, preserving audio-video duration."
                 }),
                 "fps": ("FLOAT", {"default": 24.0, "min": 1.0, "max": 120.0}),
             },
             "optional": {
-                "prev_images": ("IMAGE", {"tooltip": "前置已累积的长视频画面。首段生成时可留空"}),
-                "curr_images": ("IMAGE", {"tooltip": "当前生成的片段画面 (来自 VAEDecode 或 TrimPrefix)"}),
-                "prev_audio": ("AUDIO", {"tooltip": "前置已累积的音频流。首段生成时可留空"}),
-                "curr_audio": ("AUDIO", {"tooltip": "当前生成的音频流 (来自 VAEDecodeAudio 或 TrimPrefix)"}),
+                "prev_images": ("IMAGE", {"tooltip": "Previously accumulated long-video frames. Can be left empty for the first segment"}),
+                "curr_images": ("IMAGE", {"tooltip": "Currently generated segment frames (from VAEDecode or TrimPrefix)"}),
+                "prev_audio": ("AUDIO", {"tooltip": "Previously accumulated audio stream. Can be left empty for the first segment"}),
+                "curr_audio": ("AUDIO", {"tooltip": "Currently generated audio stream (from VAEDecodeAudio or TrimPrefix)"}),
                 "session": ("MINIMAX_SESSION",),
                 "cache_config": ("MINIMAX_CACHE_CONFIG",),
             }
@@ -1027,27 +1027,27 @@ class MiniMaxClipBinSaverNode:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "latent": ("LATENT", {"tooltip": "【核心音画潜空间】采样器输出的原生联合音画 Latent (支持 MiniMax H3 官方 NestedTensor，包含完整视频与音频潜空间)"}),
+                "latent": ("LATENT", {"tooltip": "[Core audio-video latent] Native joint audio-video Latent output by the sampler (supports MiniMax H3's official NestedTensor, containing the full video and audio latent spaces)"}),
                 "project_name": ("STRING", {
                     "default": "Default_Project",
-                    "tooltip": "【项目/分镜箱名称】指定当前镜头归档的项目库（例如：科幻短片、广告场景1）。不同项目之间素材完全隔离，方便多故事独立管理"
+                    "tooltip": "[Project / clip bin name] Project library this shot is archived into (e.g. SciFi_Short, Ad_Scene_1). Assets are fully isolated between projects, so multiple stories can be managed independently"
                 }),
                 "shot_tag": ("STRING", {
-                    "default": "Auto (自动编号)",
-                    "tooltip": "【镜头标签/备注】镜头的编号或简要动作描述（如：'Shot 1'、'男主回眸'、'远景空镜'）。填 'Auto (自动编号)' 时系统将根据项目内已有镜头数量自动顺延递增为 Shot 1, Shot 2..."
+                    "default": "Auto",
+                    "tooltip": "[Shot tag / note] Shot number or short action description (e.g. 'Shot 1', 'Hero looks back', 'Wide empty shot'). With 'Auto', the system numbers shots automatically from the number of existing shots in the project: Shot 1, Shot 2..."
                 }),
                 "rating": ("INT", {
                     "default": 4, "min": 1, "max": 5, "step": 1,
-                    "tooltip": "【镜头星标打分】1~5 星质量评级。后续使用 Clip Bin Picker 加载接力时，可按星级一键过滤掉废案镜头，只接力高分镜头"
+                    "tooltip": "[Shot star rating] Quality rating of 1-5 stars. When loading with Clip Bin Picker later, you can filter out rejected shots by star rating in one click and chain only high-rated shots"
                 }),
             },
             "optional": {
-                "images": ("IMAGE", {"tooltip": "【渲染像素画面】连接当前片段解码后的画面 (来自 VAEDecode 或 TrimPrefix)。连接后系统将自动截取真实的首帧与尾帧，生成超高清并排缩略图卡片！"}),
-                "audio": ("AUDIO", {"tooltip": "【音频流】连接当前片段的音频 (来自 TrimPrefix 或 VAEDecodeAudio)。当自动编码保存 MP4 视频时，将作为音轨同步封装"}),
-                "prompt": ("STRING", {"default": "", "tooltip": "【本段正向提示词】连接输入文本 (Input Text/Prompt)。自动入库保存到 meta.json，以便后续回顾镜头剧情与接力参考"}),
-                "parent_clip_id": ("STRING", {"default": "", "tooltip": "【父镜头血缘ID】连接上一段 Clip Bin Picker 输出的 clip_id。用于在元数据中清晰记录多版本分支历史与承接血缘"}),
-                "video_file_name": (any_type, {"default": "", "tooltip": "【关联合成视频名】连接当前片段合成保存节点 (VHS_VideoCombine) 的 Filenames 输出，或手动输入关联的 MP4 文件名，系统将自动将该视频归档到资产包中"}),
-                "save_video": ("BOOLEAN", {"default": True, "tooltip": "【归档完整视频】是否在资产包内归档或编码生成完整 MP4 视频文件。开启后 Clip Bin Picker 画廊将支持悬停实时微动播放与声画视听弹窗！"}),
+                "images": ("IMAGE", {"tooltip": "[Rendered frames] Decoded frames of the current segment (from VAEDecode or TrimPrefix). Once connected, the system automatically captures the real first and last frames and generates high-resolution side-by-side thumbnail cards!"}),
+                "audio": ("AUDIO", {"tooltip": "[Audio stream] Audio of the current segment (from TrimPrefix or VAEDecodeAudio). Muxed in as the audio track when an MP4 is encoded and saved automatically"}),
+                "prompt": ("STRING", {"default": "", "tooltip": "[Positive prompt of this segment] Connect the input text (Input Text/Prompt). Saved automatically into meta.json so the shot's story and chaining reference can be reviewed later"}),
+                "parent_clip_id": ("STRING", {"default": "", "tooltip": "[Parent shot lineage ID] Connect the clip_id output by the previous segment's Clip Bin Picker. Used to record multi-version branch history and lineage clearly in the metadata"}),
+                "video_file_name": (any_type, {"default": "", "tooltip": "[Associated composite video name] Connect the Filenames output of the node that composes and saves the current segment (VHS_VideoCombine), or type the associated MP4 file name manually; the system archives that video into the asset package automatically"}),
+                "save_video": ("BOOLEAN", {"default": True, "tooltip": "[Archive full video] Whether to archive or encode a full MP4 video file inside the asset package. When on, the Clip Bin Picker gallery supports live hover preview playback and an audio-video popup!"}),
             }
         }
 
@@ -1061,7 +1061,7 @@ class MiniMaxClipBinSaverNode:
         self,
         latent: Dict[str, Any],
         project_name: str = "Default_Project",
-        shot_tag: str = "Auto (自动编号)",
+        shot_tag: str = "Auto",
         rating: int = 4,
         images: Optional[torch.Tensor] = None,
         audio: Optional[Dict[str, Any]] = None,
@@ -1161,15 +1161,15 @@ class MiniMaxClipBinPickerNode:
             "required": {
                 "project_name": ("STRING", {
                     "default": default_proj,
-                    "tooltip": "【选择项目库】要读取素材的项目文件夹名称（如 Default_Project）。可在 ComfyUI 运行控制台查看已存在的项目名称列表"
+                    "tooltip": "[Select project library] Name of the project folder to read assets from (e.g. Default_Project). Existing project names are listed in the ComfyUI console"
                 }),
                 "mode": ([
-                    "Auto (首段全新 / 后续自动接力)",
-                    "Force Initial (强制新建首段，无上下文)",
-                    "Strict Chaining (必须接力指定或最新镜头)"
+                    "Auto",
+                    "Force Initial",
+                    "Strict Chaining"
                 ], {
-                    "default": "Auto (首段全新 / 后续自动接力)",
-                    "tooltip": "【运行工作模式】\n• Auto（强烈推荐）：若项目库为空自动作为首段全新生成；后续运行时全自动接续上一段，无需任何拔线或手动操作！\n• Force Initial：强制开辟首段，忽略库内所有历史素材。\n• Strict Chaining：严格接力模式，库内无镜头时直接报错提示"
+                    "default": "Auto",
+                    "tooltip": "[Run mode]\n• Auto (strongly recommended): if the project library is empty, generates a brand-new first segment; later runs automatically continue from the previous segment, with no rewiring or manual steps!\n• Force Initial: forces a new first segment and ignores all existing assets in the library.\n• Strict Chaining: strict chaining mode; raises an error if the library has no shots"
                 }),
                 "filter_rating": ([
                     "All (1-5 ⭐)",
@@ -1178,24 +1178,24 @@ class MiniMaxClipBinPickerNode:
                     "⭐⭐⭐⭐⭐ (5 ⭐)"
                 ], {
                     "default": "All (1-5 ⭐)",
-                    "tooltip": "【星级过滤器】只读取大于等于该评级的镜头（如过滤掉 1~3 星的测试废案，只接续 4 星或 5 星的满意镜头）"
+                    "tooltip": "[Star filter] Only loads shots rated at or above this level (e.g. filter out 1-3 star test rejects and continue only from satisfactory 4- or 5-star shots)"
                 }),
                 "clip_selection": ("STRING", {
                     "default": "latest",
-                    "tooltip": "【镜头定位】\n• 填 'latest'（默认）：自动调取最新生成的优质镜头进行无缝接续\n• 填 'initial'（树根节点）：Auto 模式下全新生成，无历史上下文\n• 填 clip_id（如 clip_20260908...）：精确跳转或回溯到指定的历史镜头开启新分支\n• 填 shot 名称：按镜头标签名称匹配"
+                    "tooltip": "[Shot selector]\n• 'latest' (default): automatically picks the most recently generated good shot for seamless continuation\n• 'initial' (tree root): in Auto mode, generates from scratch with no history context\n• a clip_id (e.g. clip_20260908...): jumps or goes back to that exact historical shot to start a new branch\n• a shot name: matches by shot tag name"
                 }),
             },
             "optional": {
                 "custom_clip_path": ("STRING", {
                     "default": "",
-                    "tooltip": "【自定义物理路径覆盖】可选高级选项。填入绝对路径可直接载入任意磁盘目录下的 Clip Bin 镜头文件夹"
+                    "tooltip": "[Custom path override] Optional advanced setting. Enter an absolute path to load a Clip Bin shot folder from any directory on disk"
                 }),
                 "view_mode": ([
-                    "Deck (卡片流)",
-                    "Tree (关系树)"
+                    "Deck",
+                    "Tree"
                 ], {
-                    "default": "Deck (卡片流)",
-                    "tooltip": "【界面展现模式】卡片横向滚动流 或 分支血缘拓扑树（亦可在节点界面顶部一键切换）"
+                    "default": "Deck",
+                    "tooltip": "[Display mode] Horizontally scrolling card stream or branch lineage topology tree (can also be switched with one click at the top of the node UI)"
                 }),
             }
         }
@@ -1209,11 +1209,11 @@ class MiniMaxClipBinPickerNode:
     def pick_clip(
         self,
         project_name: str = "Default_Project",
-        mode: str = "Auto (首段全新 / 后续自动接力)",
+        mode: str = "Auto",
         filter_rating: str = "All (1-5 ⭐)",
         clip_selection: str = "latest",
         custom_clip_path: str = "",
-        view_mode: str = "Deck (卡片流)",
+        view_mode: str = "Deck",
         **kwargs
     ) -> Dict[str, Any]:
         p_name = (project_name or "Default_Project").strip()
@@ -1305,11 +1305,11 @@ class MiniMaxClipBinTreePickerNode(MiniMaxClipBinPickerNode):
         import copy
         types = copy.deepcopy(types)
         types["optional"]["view_mode"] = ([
-            "Tree (关系树)",
-            "Deck (卡片流)"
+            "Tree",
+            "Deck"
         ], {
-            "default": "Tree (关系树)",
-            "tooltip": "【界面展现模式】分支血缘拓扑树 或 卡片横向滚动流（亦可在节点界面顶部一键切换）"
+            "default": "Tree",
+            "tooltip": "[Display mode] Branch lineage topology tree or horizontally scrolling card stream (can also be switched with one click at the top of the node UI)"
         })
         return types
 
@@ -1437,22 +1437,22 @@ class MiniMaxVideoChunkSlicerNode:
                 "target_height": ("INT", {"default": 0, "min": 0, "max": 4320, "step": 8}),
                 "force_fps": ("FLOAT", {"default": 24.0, "min": 1.0, "max": 120.0, "step": 0.01}),
                 "slice_mode": ([
-                    "Auto Chunk Grid (网格切分)",
-                    "Custom Range (自由区间)",
-                    "Next Unedited (自动下一未编辑段)",
+                    "Auto Chunk Grid",
+                    "Custom Range",
+                    "Next Unedited",
                 ],),
                 "custom_start_frame": ("INT", {"default": 0, "min": 0, "max": 999999, "step": 1}),
                 "custom_end_frame": ("INT", {"default": 124, "min": 1, "max": 999999, "step": 1}),
                 "auto_advance": ([
-                    "None (手动控制)",
-                    "Next Chunk (顺序下一段)",
-                    "Next Unedited (跳至下一未编辑)",
-                ], {"default": "None (手动控制)"}),
+                    "None",
+                    "Next Chunk",
+                    "Next Unedited",
+                ], {"default": "None"}),
                 "prev_ref_frames_count": ("INT", {"default": 16, "min": 1, "max": 128, "step": 1}),
                 "first_chunk_ref_mode": ([
-                    "Current Chunk First Frame (当前片段首帧)",
-                    "Black / Zero Frame (全黑空帧)",
-                ], {"default": "Current Chunk First Frame (当前片段首帧)"}),
+                    "Current Chunk First Frame",
+                    "Black / Zero Frame",
+                ], {"default": "Current Chunk First Frame"}),
             },
             "optional": {
                 "images": ("IMAGE",),
@@ -1512,12 +1512,12 @@ class MiniMaxVideoChunkSlicerNode:
         target_width: int = 0,
         target_height: int = 0,
         force_fps: float = 24.0,
-        slice_mode: str = "Auto Chunk Grid (网格切分)",
+        slice_mode: str = "Auto Chunk Grid",
         custom_start_frame: int = 0,
         custom_end_frame: int = 124,
-        auto_advance: Any = "None (手动控制)",
+        auto_advance: Any = "None",
         prev_ref_frames_count: int = 16,
-        first_chunk_ref_mode: str = "Current Chunk First Frame (当前片段首帧)",
+        first_chunk_ref_mode: str = "Current Chunk First Frame",
         images: Optional[torch.Tensor] = None,
         audio: Optional[Dict[str, Any]] = None,
         fps: Optional[Any] = None,
@@ -1527,12 +1527,12 @@ class MiniMaxVideoChunkSlicerNode:
     ):
         # Sanitize auto_advance (gracefully handle legacy workflows where 24 was stored)
         valid_modes = [
-            "None (手动控制)",
-            "Next Chunk (顺序下一段)",
-            "Next Unedited (跳至下一未编辑)",
+            "None",
+            "Next Chunk",
+            "Next Unedited",
         ]
         if not isinstance(auto_advance, str) or auto_advance not in valid_modes:
-            auto_advance = "None (手动控制)"
+            auto_advance = "None"
 
         try:
             prev_ref_frames_count = max(1, int(prev_ref_frames_count))
@@ -1540,11 +1540,11 @@ class MiniMaxVideoChunkSlicerNode:
             prev_ref_frames_count = 16
 
         valid_first_modes = [
-            "Current Chunk First Frame (当前片段首帧)",
-            "Black / Zero Frame (全黑空帧)",
+            "Current Chunk First Frame",
+            "Black / Zero Frame",
         ]
         if not isinstance(first_chunk_ref_mode, str) or first_chunk_ref_mode not in valid_first_modes:
-            first_chunk_ref_mode = "Current Chunk First Frame (当前片段首帧)"
+            first_chunk_ref_mode = "Current Chunk First Frame"
 
         # Robust FPS resolution
         effective_fps = 24.0
@@ -1651,8 +1651,8 @@ class MiniMaxVideoPatchReassemblerNode:
                 "slice_context": ("SLICE_CONTEXT",),
                 "seam_blend_frames": ("INT", {"default": 2, "min": 0, "max": 16, "step": 1}),
                 "output_mode": ([
-                    "Full Assembled Video (完整拼装长视频)",
-                    "Current Patch Only (仅当前片段)",
+                    "Full Assembled Video",
+                    "Current Patch Only",
                 ],),
                 "save_to_session": ("BOOLEAN", {"default": True}),
             },
@@ -1671,7 +1671,7 @@ class MiniMaxVideoPatchReassemblerNode:
         edited_images: torch.Tensor,
         slice_context: Dict[str, Any],
         seam_blend_frames: int = 2,
-        output_mode: str = "Full Assembled Video (完整拼装长视频)",
+        output_mode: str = "Full Assembled Video",
         save_to_session: bool = True,
         edited_audio: Optional[Dict[str, Any]] = None,
     ):
@@ -1713,16 +1713,16 @@ class MiniMaxVideoPatchReassemblerNode:
 
         if is_all_done:
             status_text = (
-                f"✅ [全部完成 100%] 项目 '{project_name}' 已完成全部 {total_frames} 帧 "
-                f"({total_frames/fps:.2f}s) 替换组装，无任何遗漏！"
+                f"✅ [All done 100%] Project '{project_name}' has all {total_frames} frames "
+                f"({total_frames/fps:.2f}s) replaced and assembled, nothing missing!"
             )
         else:
-            gap_desc = ", ".join(f"#{g['chunk_index']}({g['start_frame']}~{g['end_frame']}帧)" for g in gaps[:3])
+            gap_desc = ", ".join(f"#{g['chunk_index']}({g['start_frame']}~{g['end_frame']} frames)" for g in gaps[:3])
             if len(gaps) > 3:
-                gap_desc += f"...共{len(gaps)}处"
+                gap_desc += f"... {len(gaps)} in total"
             status_text = (
-                f"⚡ [拼装进度: {cov_pct:.1f}%] 项目 '{project_name}' 已成功回填 Chunk #{chunk_index}！"
-                f"\n⚠️ 尚未完成/漏编辑分段: {gap_desc}"
+                f"⚡ [Assembly progress: {cov_pct:.1f}%] Project '{project_name}' successfully patched Chunk #{chunk_index}!"
+                f"\n⚠️ Unfinished/missed segments: {gap_desc}"
             )
 
         return (out_imgs, out_aud, is_all_done, status_text)
@@ -1762,8 +1762,8 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "MiniMaxClipBinTreePicker": "MiniMax H3 Clip Bin Tree Picker (Lineage Graph)",
     "MiniMaxSafeVAEDecode": "MiniMax H3 Safe VAE Decode (Video)",
     "MiniMaxSafeVAEDecodeAudio": "MiniMax H3 Safe VAE Decode (Audio)",
-    "MiniMaxVideoChunkSlicer": "🎬 MiniMax Video Chunk Slicer (长视频智能切片器)",
-    "MiniMaxVideoPatchReassembler": "🧩 MiniMax Video Patch Reassembler (视频回填缝合器)",
+    "MiniMaxVideoChunkSlicer": "🎬 MiniMax Video Chunk Slicer",
+    "MiniMaxVideoPatchReassembler": "🧩 MiniMax Video Patch Reassembler",
 }
 
 

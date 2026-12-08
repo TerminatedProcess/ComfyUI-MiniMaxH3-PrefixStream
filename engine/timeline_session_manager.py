@@ -1091,7 +1091,7 @@ class TimelineSession:
         self,
         start_frame: int,
         ref_frames_count: int = 16,
-        first_chunk_mode: str = "Current Chunk First Frame (当前片段首帧)",
+        first_chunk_mode: str = "Current Chunk First Frame",
         current_chunk_images: Optional[torch.Tensor] = None,
         optional_first_frame_ref: Optional[torch.Tensor] = None,
         optional_prev_chunk_result: Optional[torch.Tensor] = None,
@@ -1351,13 +1351,13 @@ def slice_video_and_audio(
     fps: float = 24.0,
     chunk_length: int = 124,
     chunk_index: int = 0,
-    slice_mode: str = "Auto Chunk Grid (网格切分)",
+    slice_mode: str = "Auto Chunk Grid",
     custom_start_frame: int = 0,
     custom_end_frame: int = 124,
     target_width: int = 0,
     target_height: int = 0,
     prev_ref_frames_count: int = 16,
-    first_chunk_ref_mode: str = "Current Chunk First Frame (当前片段首帧)",
+    first_chunk_ref_mode: str = "Current Chunk First Frame",
     optional_first_frame_ref: Optional[torch.Tensor] = None,
     optional_prev_chunk_result: Optional[torch.Tensor] = None,
     return_ref_frames: bool = False,
@@ -1537,16 +1537,16 @@ def slice_video_and_audio(
     info_text = (
         f"🎬 [{session.project_name}] Chunk #{effective_chunk_idx + 1}/{total_chunks} "
         f"(Frames: {start_frame}~{end_frame}, {duration_sec:.2f}s/{total_duration:.2f}s) | "
-        f"全片完成度: {cov:.1f}%"
+        f"Overall completion: {cov:.1f}%"
     )
     if start_frame > 0:
         if is_prev_edited:
-            info_text += f" | 🔗 上段成果尾帧: 帧 #{start_frame - 1} (已加载大模型成果 ✅)"
+            info_text += f" | 🔗 Prev result last frame: #{start_frame - 1} (model result loaded ✅)"
         else:
-            info_text += f" | ⚠️ 上段成果尾帧: 尚未回填成果 (已平稳回退)"
-        info_text += f" | 🎞️ 上段原片尾帧: 原始帧 #{start_frame - 1}"
+            info_text += f" | ⚠️ Prev result last frame: not patched yet (fell back smoothly)"
+        info_text += f" | 🎞️ Prev source last frame: source frame #{start_frame - 1}"
     else:
-        info_text += f" | 🔗 上段参考: 首段第0帧"
+        info_text += f" | 🔗 Prev reference: first segment frame 0"
 
     if return_ref_frames:
         return (
@@ -1589,9 +1589,9 @@ def render_timeline_indicator_image(
         f"Progress: {cov:.0f}%"
     )
     if gaps_count > 0:
-        header_str += f" | ⚠️ {gaps_count} 处未完成"
+        header_str += f" | ⚠️ {gaps_count} unfinished"
     else:
-        header_str += " | ✅ 全部已就绪"
+        header_str += " | ✅ All ready"
     draw.text((16, 12), header_str, fill=(226, 232, 240))
 
     track_x = 16
@@ -1626,13 +1626,13 @@ def render_timeline_indicator_image(
     draw.rectangle([ax1, track_y - 2, ax2 - 1, track_y + track_h + 2], outline=(250, 204, 21), width=2)
 
     draw.rectangle([16, height - 26, 26, height - 16], fill=(22, 163, 74))
-    draw.text((32, height - 28), "已编辑 (Completed)", fill=(148, 163, 184))
+    draw.text((32, height - 28), "Completed", fill=(148, 163, 184))
 
     draw.rectangle([170, height - 26, 180, height - 16], fill=(71, 85, 105))
-    draw.text((186, height - 28), "原片 (Unprocessed)", fill=(148, 163, 184))
+    draw.text((186, height - 28), "Unprocessed", fill=(148, 163, 184))
 
     draw.rectangle([320, height - 26, 330, height - 16], fill=(234, 179, 8))
-    draw.text((336, height - 28), "当前选中 (Active)", fill=(148, 163, 184))
+    draw.text((336, height - 28), "Active", fill=(148, 163, 184))
 
     return pil_to_tensor(img)
 

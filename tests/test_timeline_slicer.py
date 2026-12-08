@@ -163,13 +163,13 @@ class TestTimelineSlicer(unittest.TestCase):
             edited_images=chunk_imgs,
             slice_context=ctx,
             seam_blend_frames=2,
-            output_mode="Full Assembled Video (完整拼装长视频)",
+            output_mode="Full Assembled Video",
         )
 
         # Master video shape matches original 150 frames
         self.assertEqual(out_imgs.shape[0], 150)
         self.assertFalse(is_done)  # Still has 26 frames in chunk 1 unedited
-        self.assertIn("尚未完成", summary)
+        self.assertIn("Unfinished", summary)
 
     def test_direct_video_file_lazy_loading(self):
         """Verify direct video file ingest via ffmpeg without full-RAM pre-decoding."""
@@ -241,17 +241,17 @@ class TestTimelineSlicer(unittest.TestCase):
             project_name=p_name,
             chunk_length=30,
             chunk_index=0,
-            auto_advance="Next Chunk (顺序下一段)",
+            auto_advance="Next Chunk",
             images=full_video,
         )
-        self.assertEqual(ctx["auto_advance"], "Next Chunk (顺序下一段)")
+        self.assertEqual(ctx["auto_advance"], "Next Chunk")
 
         # Reassemble
         out_imgs, out_aud, is_done, summary = reassembler.reassemble_patch(
             edited_images=chunk_imgs,
             slice_context=ctx,
             seam_blend_frames=2,
-            output_mode="Full Assembled Video (完整拼装长视频)",
+            output_mode="Full Assembled Video",
         )
 
         from engine.timeline_session_manager import export_master_to_video_file
@@ -283,7 +283,7 @@ class TestTimelineSlicer(unittest.TestCase):
             fps="unconvertible",  # Legacy shifted value
             images=full_video,
         )
-        self.assertEqual(ctx["auto_advance"], "None (手动控制)")
+        self.assertEqual(ctx["auto_advance"], "None")
         self.assertEqual(fps_val, 24.0)
         self.assertEqual(chunk_imgs.shape[0], 30)
 
@@ -386,7 +386,7 @@ class TestTimelineSlicer(unittest.TestCase):
             edited_images=patch_2,
             slice_context=ctx,
             seam_blend_frames=4,
-            output_mode="Full Assembled Video (完整拼装长视频)",
+            output_mode="Full Assembled Video",
         )
         self.assertTrue(is_done)
         self.assertEqual(out_imgs.shape, (100, 48, 64, 3))
@@ -424,7 +424,7 @@ class TestTimelineSlicer(unittest.TestCase):
             chunk_length=30,
             chunk_index=0,
             prev_ref_frames_count=10,
-            first_chunk_ref_mode="Current Chunk First Frame (当前片段首帧)",
+            first_chunk_ref_mode="Current Chunk First Frame",
             images=full_video,
         )
         c_imgs, c_aud, ctx, v_info, preview, fps_val, frame_cnt, info, prev_last_f, prev_ref_fs, ed_last, orig_last, ed_ref, orig_ref = out
@@ -437,7 +437,7 @@ class TestTimelineSlicer(unittest.TestCase):
         self.assertTrue(torch.allclose(orig_last, c_imgs[0:1]))
         self.assertFalse(ctx["prev_ref_info"]["has_prev_chunk"])
         self.assertFalse(ctx["prev_ref_info"]["is_edited"])
-        self.assertIn("首段第0帧", info)
+        self.assertIn("first segment frame 0", info)
 
         # Mode B: Black / Zero Frame
         out_b = slicer.slice_chunk(
@@ -446,7 +446,7 @@ class TestTimelineSlicer(unittest.TestCase):
             chunk_length=30,
             chunk_index=0,
             prev_ref_frames_count=10,
-            first_chunk_ref_mode="Black / Zero Frame (全黑空帧)",
+            first_chunk_ref_mode="Black / Zero Frame",
             images=full_video,
         )
         prev_last_b = out_b[8]
@@ -534,7 +534,7 @@ class TestTimelineSlicer(unittest.TestCase):
         self.assertTrue(ctx1["prev_ref_info"]["has_prev_chunk"])
         self.assertTrue(ctx1["prev_ref_info"]["is_edited"])
         self.assertEqual(ctx1["prev_ref_info"]["prev_frame_index"], 49)
-        self.assertIn("已加载大模型成果 ✅", info1)
+        self.assertIn("model result loaded ✅", info1)
 
     def test_optional_prev_chunk_result_direct_wiring(self):
         """Verify that optional_prev_chunk_result directly feeds the edited reference frame."""

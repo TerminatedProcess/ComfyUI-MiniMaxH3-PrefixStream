@@ -164,5 +164,5 @@ class ContextNoiseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "VAE"):
             nodes.MiniMaxPrefixCacheApplierNode().apply_cache(object(), self.cond, cfg, self.source, self.target)
         cropped = dict(self.source, minimax_video_start_step=12)
-        with self.assertRaisesRegex(ValueError, "完整 latent"):
+        with self.assertRaisesRegex(ValueError, "full latent"):
             nodes.MiniMaxPrefixCacheApplierNode().apply_cache(object(), self.cond, cfg, cropped, self.target, vae=RecordingVideoVAE())

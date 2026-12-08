@@ -84,7 +84,7 @@ class Element {
     // Test 2: Tree View with MiniMaxClipBinTreePicker
     const treeNode = { id: 2, type: 'MiniMaxClipBinTreePicker', size: [680, 440], addDOMWidget() {}, setSize() {}, widgets: [
         { name: 'project_name', value: hostile }, { name: 'clip_selection', value: hostile },
-        { name: 'filter_rating', value: 'All' }, { name: 'view_mode', value: 'Tree (关系树)' },
+        { name: 'filter_rating', value: 'All' }, { name: 'view_mode', value: 'Tree' },
     ] };
     context.setupClipBinPickerWidget(treeNode);
     await drainTimers();

@@ -95,18 +95,18 @@ function setupClipBinPickerWidget(node) {
 
     const refreshBtn = document.createElement("button");
     refreshBtn.className = "minimax-clip-bin-refresh-btn";
-    refreshBtn.innerText = "🔄 刷新";
-    refreshBtn.title = "重新读取素材库列表";
+    refreshBtn.innerText = "🔄 Refresh";
+    refreshBtn.title = "Reload the clip library list";
     actionsWrap.appendChild(refreshBtn);
 
     const rescanBtn = document.createElement("button");
     rescanBtn.className = "minimax-clip-bin-rescan-btn";
-    rescanBtn.innerText = "🔍 重建索引";
-    rescanBtn.title = "重新扫描磁盘目录并修复素材库索引";
+    rescanBtn.innerText = "🔍 Rebuild Index";
+    rescanBtn.title = "Rescan the disk directory and repair the clip library index";
     rescanBtn.onclick = async (e) => {
         e.stopPropagation();
         rescanBtn.disabled = true;
-        rescanBtn.innerText = "扫描中...";
+        rescanBtn.innerText = "Scanning...";
         try {
             await api.fetchApi("/minimax/clip_bin/rescan", {
                 method: "POST",
@@ -118,24 +118,24 @@ function setupClipBinPickerWidget(node) {
             console.error("[Clip Bin] Failed to rescan:", err);
         } finally {
             rescanBtn.disabled = false;
-            rescanBtn.innerText = "🔍 重建索引";
+            rescanBtn.innerText = "🔍 Rebuild Index";
         }
     };
     actionsWrap.appendChild(rescanBtn);
 
-    // View mode toggle [🎴 卡片 | 🌳 树谱]
+    // View mode toggle [🎴 Deck | 🌳 Tree]
     const viewToggle = document.createElement("div");
     viewToggle.className = "minimax-view-toggle";
 
     const deckBtn = document.createElement("button");
     deckBtn.className = "minimax-view-btn" + (currentView === "deck" ? " active" : "");
-    deckBtn.innerText = "🎴 卡片";
-    deckBtn.title = "卡片流视图 (横向排列)";
+    deckBtn.innerText = "🎴 Deck";
+    deckBtn.title = "Card stream view (horizontal)";
 
     const treeBtn = document.createElement("button");
     treeBtn.className = "minimax-view-btn" + (currentView === "tree" ? " active" : "");
-    treeBtn.innerText = "🌳 树谱";
-    treeBtn.title = "分支血缘拓扑树 (DAG 分叉树)";
+    treeBtn.innerText = "🌳 Tree";
+    treeBtn.title = "Branch lineage topology tree (DAG fork tree)";
 
     viewToggle.appendChild(deckBtn);
     viewToggle.appendChild(treeBtn);
@@ -191,7 +191,7 @@ function setupClipBinPickerWidget(node) {
         if (!node.properties) node.properties = {};
         node.properties.clip_bin_view = mode;
         if (viewModeWidget) {
-            viewModeWidget.value = mode === "tree" ? "Tree (关系树)" : "Deck (卡片流)";
+            viewModeWidget.value = mode === "tree" ? "Tree" : "Deck";
             viewModeWidget.callback?.(viewModeWidget.value);
         }
         deckBtn.className = "minimax-view-btn" + (mode === "deck" ? " active" : "");
@@ -212,10 +212,10 @@ function setupClipBinPickerWidget(node) {
     footer.className = "minimax-clip-bin-footer";
     const selectionInfo = document.createElement("div");
     selectionInfo.className = "minimax-clip-bin-selection-info";
-    selectionInfo.innerHTML = `选中镜头: <span class="minimax-clip-bin-selected-target">${escapeHTML(selectionWidget?.value || "latest")}</span>`;
+    selectionInfo.innerHTML = `Selected shot: <span class="minimax-clip-bin-selected-target">${escapeHTML(selectionWidget?.value || "latest")}</span>`;
 
     const hintText = document.createElement("div");
-    hintText.innerText = "👉 点击卡片即可设为当前接力源";
+    hintText.innerText = "👉 Click a card to set it as the current continuation source";
     footer.appendChild(selectionInfo);
     footer.appendChild(hintText);
     container.appendChild(footer);
@@ -247,7 +247,7 @@ function setupClipBinPickerWidget(node) {
             const star = document.createElement("span");
             star.className = `minimax-clip-star ${i <= rating ? "filled" : "empty"}`;
             star.innerText = "★";
-            star.title = `评级: ${i} 星 (点击修改)`;
+            star.title = `Rating: ${i} star(s) (click to change)`;
             star.onclick = async (e) => {
                 e.stopPropagation();
                 try {
@@ -299,7 +299,7 @@ function setupClipBinPickerWidget(node) {
                 <span class="minimax-modal-shot-title">🎬 ${escapeHTML(clip.shot_tag || "Shot")}</span>
                 <span class="minimax-modal-clip-id">${escapeHTML(clip.clip_id)}</span>
             </div>
-            <button class="minimax-modal-close-btn" title="关闭 (Esc)">✕</button>
+            <button class="minimax-modal-close-btn" title="Close (Esc)">✕</button>
         `;
 
         // Modal Body
@@ -319,31 +319,31 @@ function setupClipBinPickerWidget(node) {
         const metaPanel = document.createElement("div");
         metaPanel.className = "minimax-modal-meta";
         metaPanel.innerHTML = `
-            <div class="minimax-modal-meta-title">镜头属性看板</div>
+            <div class="minimax-modal-meta-title">Shot Properties</div>
             <div class="minimax-modal-row">
-                <span class="label">归属项目:</span>
+                <span class="label">Project:</span>
                 <span class="value">${escapeHTML(projectName)}</span>
             </div>
             <div class="minimax-modal-row">
-                <span class="label">规格参数:</span>
-                <span class="value">${escapeHTML(clip.frames || 124)} 帧 | ${escapeHTML(clip.duration_seconds || 5.2)} 秒 (${escapeHTML(clip.fps || 24)} fps)</span>
+                <span class="label">Specs:</span>
+                <span class="value">${escapeHTML(clip.frames || 124)} frames | ${escapeHTML(clip.duration_seconds || 5.2)} s (${escapeHTML(clip.fps || 24)} fps)</span>
             </div>
             <div class="minimax-modal-row">
-                <span class="label">生成时间:</span>
-                <span class="value">${escapeHTML(clip.created_at || "未知")}</span>
+                <span class="label">Created:</span>
+                <span class="value">${escapeHTML(clip.created_at || "Unknown")}</span>
             </div>
             <div class="minimax-modal-row">
-                <span class="label">品质评级:</span>
+                <span class="label">Rating:</span>
                 <span class="value" id="minimax-modal-stars-container"></span>
             </div>
             ${clip.parent_clip_id ? `
             <div class="minimax-modal-row">
-                <span class="label">父镜头血缘:</span>
+                <span class="label">Parent shot:</span>
                 <span class="value parent-link" title="${escapeHTML(clip.parent_clip_id)}">${escapeHTML(clip.parent_clip_id)}</span>
             </div>` : ""}
             ${clip.prompt ? `
             <div class="minimax-modal-prompt-wrap">
-                <div class="label">正向描述词 (Prompt):</div>
+                <div class="label">Positive Prompt:</div>
                 <div class="prompt-content">${escapeHTML(clip.prompt)}</div>
             </div>` : ""}
         `;
@@ -363,7 +363,7 @@ function setupClipBinPickerWidget(node) {
 
         const selectBtn = document.createElement("button");
         selectBtn.className = "minimax-modal-select-btn";
-        selectBtn.innerHTML = `🎯 设为当前接力源 (Select Context)`;
+        selectBtn.innerHTML = `🎯 Set as Current Continuation Source`;
         selectBtn.onclick = () => {
             if (selectionWidget) {
                 selectionWidget.value = clip.clip_id;
@@ -376,14 +376,14 @@ function setupClipBinPickerWidget(node) {
 
         const closeBtn = document.createElement("button");
         closeBtn.className = "minimax-modal-cancel-btn";
-        closeBtn.innerText = "关闭";
+        closeBtn.innerText = "Close";
         closeBtn.onclick = closeModal;
 
         const modalDelBtn = document.createElement("button");
         modalDelBtn.className = "minimax-modal-delete-btn";
-        modalDelBtn.innerHTML = "🗑️ 删除镜头";
+        modalDelBtn.innerHTML = "🗑️ Delete Shot";
         modalDelBtn.onclick = async () => {
-            const ok = confirm(`确定彻底删除镜头 "${clip.shot_tag || clip.clip_id}" 及其所有媒体文件吗？\n此操作无法撤销。`);
+            const ok = confirm(`Permanently delete shot "${clip.shot_tag || clip.clip_id}" and all its media files?\nThis cannot be undone.`);
             if (!ok) return;
             try {
                 const resp = await api.fetchApi("/minimax/clip_bin/delete", {
@@ -448,7 +448,7 @@ function setupClipBinPickerWidget(node) {
             const res = await api.fetchApi(`/minimax/clip_bin/list?project=${encodeURIComponent(currentProject)}`);
             if (disposed || version !== loadVersion) return;
             if (!res.ok) {
-                deck.innerHTML = `<div style="padding: 10px; color: #94a3b8; font-size: 11px;">未连接到后台服务或素材库为空</div>`;
+                deck.innerHTML = `<div style="padding: 10px; color: #94a3b8; font-size: 11px;">Not connected to the backend service, or the clip library is empty</div>`;
                 return;
             }
             const data = await res.json();
@@ -488,14 +488,14 @@ function setupClipBinPickerWidget(node) {
         autoCard.innerHTML = `
             <div class="minimax-clip-thumb-wrap">
                 <div class="minimax-clip-thumb-placeholder">⚡</div>
-                ${isAutoActive ? '<div class="minimax-clip-active-badge">当前接力源</div>' : ""}
+                ${isAutoActive ? '<div class="minimax-clip-active-badge">Current source</div>' : ""}
             </div>
             <div class="minimax-clip-body">
-                <div class="minimax-clip-shot-name">✨ Auto / 自动最新</div>
+                <div class="minimax-clip-shot-name">✨ Auto / Latest</div>
                 <div class="minimax-clip-metrics">
-                    <span>首段开辟 / 持续自动</span>
+                    <span>New first segment / continuous auto</span>
                 </div>
-                <div class="minimax-clip-lineage">智能递推 | 零手动配置</div>
+                <div class="minimax-clip-lineage">Smart chaining | No manual setup</div>
             </div>
         `;
         autoCard.onclick = () => {
@@ -510,7 +510,7 @@ function setupClipBinPickerWidget(node) {
 
         const initialCard = document.createElement("div");
         initialCard.className = "minimax-clip-card initial-card" + (currentSelection.toLowerCase() === "initial" ? " active" : "");
-        initialCard.innerHTML = `<div class="minimax-clip-body"><div class="minimax-clip-shot-name">✨ 全新首段</div><div class="minimax-clip-lineage">无历史上下文（Auto 模式）</div></div>`;
+        initialCard.innerHTML = `<div class="minimax-clip-body"><div class="minimax-clip-shot-name">✨ New First Segment</div><div class="minimax-clip-lineage">No history context (Auto mode)</div></div>`;
         initialCard.onclick = () => {
             if (selectionWidget) {
                 selectionWidget.value = "initial";
@@ -524,7 +524,7 @@ function setupClipBinPickerWidget(node) {
         if (filteredClips.length === 0) {
             const emptyMsg = document.createElement("div");
             emptyMsg.style.cssText = "padding: 20px 10px; color: #64748b; font-size: 11px; white-space: nowrap;";
-            emptyMsg.innerText = "素材库暂无片段，执行生成后将自动收入...";
+            emptyMsg.innerText = "No clips in the library yet; they are added automatically after generation...";
             deck.appendChild(emptyMsg);
             return;
         }
@@ -556,7 +556,7 @@ function setupClipBinPickerWidget(node) {
                 const vidBadge = document.createElement("div");
                 vidBadge.className = "minimax-clip-video-badge";
                 vidBadge.innerHTML = "▶ MP4";
-                vidBadge.title = "点击全屏视听播放";
+                vidBadge.title = "Click for fullscreen audio-video playback";
                 vidBadge.onclick = (e) => {
                     e.stopPropagation();
                     openVideoModal(clip, currentProject);
@@ -566,7 +566,7 @@ function setupClipBinPickerWidget(node) {
                 const playOverlay = document.createElement("button");
                 playOverlay.className = "minimax-clip-play-overlay";
                 playOverlay.innerHTML = "▶";
-                playOverlay.title = "视听播放";
+                playOverlay.title = "Play audio-video";
                 playOverlay.onclick = (e) => {
                     e.stopPropagation();
                     openVideoModal(clip, currentProject);
@@ -622,7 +622,7 @@ function setupClipBinPickerWidget(node) {
             if (isActive) {
                 const badge = document.createElement("div");
                 badge.className = "minimax-clip-active-badge";
-                badge.innerText = "当前接力源";
+                badge.innerText = "Current source";
                 thumbWrap.appendChild(badge);
             }
             card.appendChild(thumbWrap);
@@ -631,10 +631,10 @@ function setupClipBinPickerWidget(node) {
             const delBtn = document.createElement("button");
             delBtn.className = "minimax-clip-delete-btn";
             delBtn.innerHTML = "✕";
-            delBtn.title = "删除该镜头及磁盘文件";
+            delBtn.title = "Delete this shot and its files on disk";
             delBtn.onclick = async (e) => {
                 e.stopPropagation();
-                const ok = confirm(`确定彻底删除镜头 "${clip.shot_tag || clip.clip_id}" 及其媒体文件吗？\n此操作无法撤销。`);
+                const ok = confirm(`Permanently delete shot "${clip.shot_tag || clip.clip_id}" and its media files?\nThis cannot be undone.`);
                 if (!ok) return;
                 try {
                     const resp = await api.fetchApi("/minimax/clip_bin/delete", {
@@ -679,15 +679,15 @@ function setupClipBinPickerWidget(node) {
             // Metrics
             const metrics = document.createElement("div");
             metrics.className = "minimax-clip-metrics";
-            metrics.innerHTML = `<span>${escapeHTML(clip.frames || 124)}帧</span><span>${escapeHTML(clip.duration_seconds || 5.2)}s</span>`;
+            metrics.innerHTML = `<span>${escapeHTML(clip.frames || 124)} frames</span><span>${escapeHTML(clip.duration_seconds || 5.2)}s</span>`;
             body.appendChild(metrics);
 
             // Lineage / Parent
             if (clip.parent_clip_id) {
                 const lineage = document.createElement("div");
                 lineage.className = "minimax-clip-lineage";
-                lineage.innerText = `↳ 衍生自: ${clip.parent_clip_id.slice(-8)}`;
-                lineage.title = `父镜头: ${clip.parent_clip_id}`;
+                lineage.innerText = `↳ Derived from: ${clip.parent_clip_id.slice(-8)}`;
+                lineage.title = `Parent shot: ${clip.parent_clip_id}`;
                 body.appendChild(lineage);
             }
 
@@ -760,8 +760,8 @@ function setupClipBinPickerWidget(node) {
 
         // The virtual root always starts a new clip; latest remains a separate control.
         for (const [selection, title, description] of [
-            ["initial", "✨ 全新首段（根节点）", "无历史上下文（Auto 模式）"],
-            ["latest", "⚡ Auto / 自动最新", "自动接续最新镜头"],
+            ["initial", "✨ New First Segment (root)", "No history context (Auto mode)"],
+            ["latest", "⚡ Auto / Latest", "Automatically continues from the latest shot"],
         ]) {
             const normalized = currentSelection.toLowerCase();
             const active = selection === "initial" ? normalized === "initial"
@@ -769,7 +769,7 @@ function setupClipBinPickerWidget(node) {
             const modeNode = document.createElement("div");
             modeNode.className = "minimax-tree-auto-node" + (active ? " active-relay" : "");
             modeNode.innerHTML = `<div class="minimax-tree-auto-title">${title}</div>
-                <div class="minimax-tree-auto-desc">${active ? "🎯 已选中 | " : ""}${description}</div>`;
+                <div class="minimax-tree-auto-desc">${active ? "🎯 Selected | " : ""}${description}</div>`;
             modeNode.onclick = () => {
                 if (selectionWidget) {
                     selectionWidget.value = selection;
@@ -821,7 +821,7 @@ function setupClipBinPickerWidget(node) {
                 const playOverlay = document.createElement("button");
                 playOverlay.className = "minimax-clip-play-overlay";
                 playOverlay.innerHTML = "▶";
-                playOverlay.title = "视听播放";
+                playOverlay.title = "Play audio-video";
                 playOverlay.onclick = (e) => {
                     e.stopPropagation();
                     openVideoModal(clip, currentProject);
@@ -837,10 +837,10 @@ function setupClipBinPickerWidget(node) {
             const delBtn = document.createElement("button");
             delBtn.className = "minimax-clip-delete-btn";
             delBtn.innerHTML = "✕";
-            delBtn.title = "删除该镜头及磁盘文件";
+            delBtn.title = "Delete this shot and its files on disk";
             delBtn.onclick = async (e) => {
                 e.stopPropagation();
-                const ok = confirm(`确定彻底删除镜头 "${clip.shot_tag || clip.clip_id}" 及其媒体文件吗？\n此操作无法撤销。`);
+                const ok = confirm(`Permanently delete shot "${clip.shot_tag || clip.clip_id}" and its media files?\nThis cannot be undone.`);
                 if (!ok) return;
                 try {
                     const resp = await api.fetchApi("/minimax/clip_bin/delete", {
@@ -885,20 +885,20 @@ function setupClipBinPickerWidget(node) {
             // Metrics
             const metrics = document.createElement("div");
             metrics.className = "minimax-tree-node-metrics";
-            metrics.innerHTML = `<span>${escapeHTML(clip.frames || 124)}帧</span><span>${escapeHTML(clip.duration_seconds || 5.2)}s</span>`;
+            metrics.innerHTML = `<span>${escapeHTML(clip.frames || 124)} frames</span><span>${escapeHTML(clip.duration_seconds || 5.2)}s</span>`;
             body.appendChild(metrics);
 
             // Badge
             const badge = document.createElement("div");
             if (isActive) {
                 badge.className = "minimax-tree-badge active-badge";
-                badge.innerText = "🎯 当前接力源";
+                badge.innerText = "🎯 Current source";
             } else if (isInPath) {
                 badge.className = "minimax-tree-badge path-badge";
-                badge.innerText = "🔗 主线节点";
+                badge.innerText = "🔗 Main line node";
             } else {
                 badge.className = "minimax-tree-badge branch-badge";
-                badge.innerText = nodeItem.parentId ? "🌿 衍生分支" : "🌱 初始根镜头";
+                badge.innerText = nodeItem.parentId ? "🌿 Derived branch" : "🌱 Initial root shot";
             }
             body.appendChild(badge);
 
@@ -942,7 +942,7 @@ function setupClipBinPickerWidget(node) {
     }
 
     function updateSelectionDisplay(val) {
-        selectionInfo.innerHTML = `选中镜头: <span class="minimax-clip-bin-selected-target">${escapeHTML(val)}</span>`;
+        selectionInfo.innerHTML = `Selected shot: <span class="minimax-clip-bin-selected-target">${escapeHTML(val)}</span>`;
     }
 
     // Bind refresh button

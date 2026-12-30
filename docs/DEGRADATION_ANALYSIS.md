@@ -1,146 +1,146 @@
-# 皮肤斑点与纯色背景斑纹：原因与验证路径
+# Skin Spots and Flat-Background Mottling: Causes and Verification Path
 
-用户描述的现象是皮肤出现斑点、纯色背景出现斑纹。这个现象应优先检查空间纹理误差的反馈累积；不能只凭症状认定是 VAE、量化或某一个频段，也不能把修复接缝当成修复纹理。
+The reported symptom is spots appearing on skin and mottling appearing on flat-color backgrounds. This should first be checked as feedback accumulation of spatial texture error; the symptom alone is not enough to blame the VAE, quantization, or any single frequency band, and fixing the seam must not be mistaken for fixing the texture.
 
-## 误差怎样传播
+## How the error propagates
 
-可用局部近似 `下一段误差 ≈ A × 历史误差 + 本轮新误差` 理解。复制 latent 避免重复 VAE 编码，但复制的内容仍可能已经有斑纹。硬遮罩保证这些值不变，不等于让模型识别并消除它们。`A` 是否会放大误差，取决于模型、条件与采样，必须用多段生成验证。
+A local approximation helps: `next-clip error ≈ A × historical error + this round's new error`. Copying the latent avoids repeated VAE encoding, but the copied content may already contain mottling. A hard mask guarantees these values stay unchanged; it does not make the model recognize and remove them. Whether `A` amplifies the error depends on the model, the conditioning, and the sampling, and must be verified with multi-clip generation.
 
-固定原始图片主要补充长期外观条件，不能保证恢复每个位置的皮肤或背景细节。尤其当前工作流每轮已经提供同样的原始图片时，再加同一张 anchor 不能被当作新的画质修复。
+Pinning the original image mainly supplements the long-term appearance conditioning; it cannot guarantee that the skin or background detail at every location is restored. In particular, when the current workflow already supplies the same original image every round, adding the same anchor again cannot be counted as a new image-quality fix.
 
-[Self Forcing](https://arxiv.org/abs/2506.08009) 和 [Stable Video Infinity](https://arxiv.org/abs/2510.09212) 将干净训练历史与有误差生成历史之间的差异作为核心问题，并通过训练处理。这支持“需要处理生成历史误差”的方向，不代表对应方法已经适配或验证于本插件的 H3 模型。
+[Self Forcing](https://arxiv.org/abs/2506.08009) and [Stable Video Infinity](https://arxiv.org/abs/2510.09212) treat the gap between clean training history and error-laden generated history as the core problem, and address it through training. This supports the direction that "errors in generated history need to be handled", but it does not mean the corresponding methods have been adapted to or verified on this plugin's H3 model.
 
-## 逐项排查
+## Item-by-item checks
 
-| 候选原因 | 当前证据与界限 | 区分方法 |
+| Candidate cause | Current evidence and limits | How to tell apart |
 | --- | --- | --- |
-| 历史斑纹被再次用作条件 | 插件会复制生成尾部并冻结；这是明确的数据路径，但放大程度未知 | 从同一干净片段分支，比较 5 段以上的纯色区域 |
-| 少步蒸馏模型每轮增加纹理偏差 | 可能与历史分布不匹配共同作用，尚未在用户模型实测 | 固定源片段、参考、种子，比较匹配各自推荐采样配置的模型；不要给四步 LoRA 随意增加步数并声称等价 |
-| 动作/深度参考时间错位 | 前缀和参考可能要求不同动作；不是由斑点本身证明的 | 124 帧片段、22 帧重叠时下一轮参考从 102 帧开始，不能从 124 开始；RGB、Depth、Audio 使用同一窗口 |
-| VAE 解码上下文不同 | 相同前缀 latent 不保证在不同解码历史下像素完全相同 | 比较原片末尾与新片已冻结前缀的解码输出，检查误差是否只集中于开头 |
-| 编码或展示产生斑纹 | MP4 压缩、缩放可能改变平坦区域 | 比较同一帧的解码 PNG 与最终 MP4；PNG 已有斑纹则不能只归因于视频编码 |
-| 亮度匹配或锐化强化斑纹 | Stitcher 会在接缝附近做增益/混合，不能解释所有后段纹理 | 对比 Stitcher 前的 PNG 和输出；关闭亮度匹配做一次单变量对照 |
-| 量化放大微小预测偏差 | 可能影响模型预测，但没有证据确认是当前根因 | 其余参数相同再比较模型精度；当前插件不启用 DiT KV 缓存，不能归因于本插件的 FP8 KV |
+| Historical mottling reused as conditioning | The plugin copies and freezes the generated tail; this is a definite data path, but the degree of amplification is unknown | Branch from the same clean clip and compare flat-color regions across 5 or more clips |
+| Few-step distilled model adds texture bias each round | May combine with a history-distribution mismatch; not yet measured on the user's model | Fix the source clip, references, and seed, and compare models each run with its own recommended sampling configuration; do not casually add steps to a four-step LoRA and claim equivalence |
+| Motion/depth references misaligned in time | The prefix and the references may call for different motion; this is not proven by the spots themselves | For a 124-frame clip with a 22-frame overlap, the next round's reference starts at frame 102, not 124; RGB, Depth, and Audio use the same window |
+| Different VAE decoding context | An identical prefix latent does not guarantee identical pixels under a different decoding history | Compare the decoded output of the original clip's end with the frozen prefix of the new clip, and check whether the error is concentrated at the head only |
+| Mottling from encoding or display | MP4 compression and scaling can alter flat regions | Compare the decoded PNG and the final MP4 of the same frame; if the PNG already has mottling, it cannot be attributed to video encoding alone |
+| Brightness matching or sharpening amplifies mottling | The Stitcher applies gain/blending near the seam, which cannot explain all later texture | Compare the PNG before the Stitcher with its output; do a single-variable control with brightness matching off |
+| Quantization amplifies small prediction bias | May affect model predictions, but no evidence confirms it as the current root cause | Compare model precision with all other parameters equal; the plugin does not enable the DiT KV cache, so this cannot be attributed to the plugin's FP8 KV |
 
-## 本轮实现的可验证实验入口
+## Verifiable experiment entry points in this round
 
-### 1. 允许少量修正继承前缀
+### 1. Allow small corrections to the inherited prefix
 
-Config 新增 `video_context_denoise`，默认 **0**，保留原来的硬冻结行为。
+Config adds `video_context_denoise`, default **0**, which keeps the original hard-freeze behavior.
 
-- `0`：视频前缀遮罩为 0，完全保护。
-- 大于 `0`：视频前缀使用该值的原生软遮罩，其余新内容仍为 1。音频遮罩独立。
-- H3 会将遮罩向上取整到 `1/256` 的粒度，例如 `0.06` 的 token 遮罩实际为 `0.0625`。
+- `0`: the video prefix mask is 0, fully protected.
+- Greater than `0`: the video prefix uses a native soft mask with that value, and the rest of the new content stays 1. The audio mask is independent.
+- H3 rounds masks up to a granularity of `1/256`; for example the token mask for `0.06` is actually `0.0625`.
 
-这是允许模型修正历史条件的实验，不是经过画质验证的去斑算法。可做 `0 / 0.03 / 0.06` 单变量对照；不能预先承诺哪一个更好。软遮罩也可能引入接缝差异、动作漂移或模糊。原生 sampler 集成检查验证了它确实进入 H3 的 mask 与 Euler 采样，不是一个没有实际作用的参数。
+This is an experiment that lets the model correct the historical conditioning, not an image-quality-verified despotting algorithm. You can run a single-variable comparison of `0 / 0.03 / 0.06`; which one is better cannot be promised in advance. A soft mask may also introduce seam differences, motion drift, or blur. The native sampler integration check verifies that it genuinely enters H3's mask and Euler sampling, so it is not a parameter without real effect.
 
-### 2. 只在续写段使用纠偏模型
+### 2. Use a correction model only on continuation clips
 
-Applier 新增可选 `continuation_model`：没有历史片段时继续使用 `model`，有 `context_latent` 时才使用 `continuation_model`。接法是原生 `LoraLoaderModelOnly` 产生纠偏模型，再接此插槽；Applier 的模型输出必须接入实际采样链路。
+The Applier adds an optional `continuation_model`: with no historical clip it keeps using `model`, and only when there is a `context_latent` does it use `continuation_model`. To connect it, produce the correction model with the native `LoraLoaderModelOnly`, then connect it to this slot; the Applier's model output must be connected into the actual sampling chain.
 
-这为针对生成历史误差训练的 LoRA 提供入口，不修改 DiT，也不自动下载或加载权重。
+This provides an entry point for LoRAs trained against generated-history error. It does not modify the DiT, and it does not download or load weights automatically.
 
-H3 社区作者发布了 [H3 Anti-Burn LoRA](https://huggingface.co/Imagineer13/H3-Anti-Burn-LoRA)，针对续写中皮肤纹理逐轮变粗的现象。作者要求仅用于续写段，并报告了改善与过度平滑的可能性。这是作者的实验结果，尚未在用户当前 checkpoint、turbo 和工作流验证；不能直接宣称已解决本项目的皮肤斑纹。
+A member of the H3 community published the [H3 Anti-Burn LoRA](https://huggingface.co/Imagineer13/H3-Anti-Burn-LoRA), aimed at the phenomenon of skin texture getting coarser round after round during continuation. The author asks that it be used only on continuation clips, and reports both improvement and the possibility of over-smoothing. These are the author's experimental results and have not been verified on the user's current checkpoint, turbo setup, and workflow; it cannot be directly claimed to have solved this project's skin mottling.
 
-### 3. 检查局部纹理是否增强
+### 3. Check whether local texture is intensifying
 
-增加 `tools/analyze_texture_drift.py`，读取原始导出的 PNG，测量相同 ROI 的亮度和色度空间频段能量：`2–8`、`8–32`、`32–128` 像素波长。先去除线性光照梯度，再做 Hann 窗与频谱统计。
+`tools/analyze_texture_drift.py` is added. It reads the original exported PNGs and measures the luminance and chrominance spatial-frequency-band energy of the same ROI, over wavelengths of `2–8`, `8–32`, and `32–128` pixels. It first removes the linear lighting gradient, then applies a Hann window and takes spectrum statistics.
 
 ```powershell
 python tools/analyze_texture_drift.py clip1.png clip3.png clip5.png --roi 20 20 180 180
 ```
 
-坐标顺序为 `LEFT TOP RIGHT BOTTOM`。优先选静止、纯色背景；皮肤需要同一部位、相近姿势与光照。移动镜头或对不齐的皮肤 ROI 不适合直接比较。
+The coordinate order is `LEFT TOP RIGHT BOTTOM`. Prefer a still, flat-color background; for skin, use the same body part with a similar pose and lighting. Skin ROIs with a moving camera or misalignment are not suitable for direct comparison.
 
-此工具不滤波、不美颜、不输出质量评分。中间频段变强可能是斑纹，也可能是自然细节；所有频段都降低也可能只是画面变糊。必须结合人工检查、边缘细节和动作连续性判断。
+This tool does not filter, retouch, or output a quality score. Stronger mid-band energy may be mottling or may be natural detail; energy dropping in every band may also just mean the image became blurry. The judgment must combine manual inspection, edge detail, and motion continuity.
 
-## 对照顺序
+## Comparison order
 
-从同一个干净的首段完整 AV latent 分支，至少做 5 段。各分支使用相同的逐段种子序列、提示词、参考窗口、模型与采样配置；保存 Stitcher 前的 PNG 和完整 latent。
+Branch from the same clean full AV latent of the first clip and run at least 5 clips. All branches use the same per-clip seed sequence, prompts, reference windows, model, and sampling configuration; save the PNGs before the Stitcher and the full latents.
 
-1. 基线：原生硬前缀，`video_context_denoise=0`，不接纠偏模型。
-2. 只改变重叠长度：比较 22 与 39 帧；较短重叠减少单轮继承内容，也减少固定视频长度所需的接续次数，但可能损失连续性。
-3. 固定较合适的长度，只比较 `video_context_denoise=0/0.03/0.06`。
-4. 恢复硬前缀，只加入纠偏 LoRA，先区分 LoRA 本身的作用。适用范围和强度需参考作者说明并实测。
-5. 确认单项有效后再组合。不能把多项一起更改后的效果归因于某一个修复。
+1. Baseline: native hard prefix, `video_context_denoise=0`, no correction model connected.
+2. Change only the overlap length: compare 22 and 39 frames. A shorter overlap reduces the content inherited per round and also reduces the number of continuations needed for a fixed video length, but may lose continuity.
+3. Fix a reasonably good length and compare only `video_context_denoise=0/0.03/0.06`.
+4. Restore the hard prefix and add only the correction LoRA, first separating the effect of the LoRA itself. The applicable range and strength should follow the author's notes and be tested in practice.
+5. Combine them only after each one is confirmed effective individually. The effect of changing several things together cannot be attributed to any single fix.
 
-保持真实皮肤纹理、衣纹和轮廓；不要以背景更平或皮肤更光滑作为唯一成功标准。
+Preserve real skin texture, clothing folds, and contours; do not use a flatter background or smoother skin as the only criterion of success.
 
-## 暂不采用的方案
+## Approaches not adopted for now
 
-- 不直接将当前 latent 的均值、方差或低频强行匹配首帧。latent 通道包含混合语义，不是 RGB；姿势、构图和光照变化也会改变统计量。
-- 不默认高斯模糊、锐化或美颜后重编码再接续；这些处理可能隐藏斑纹，同时损失细节或引入新的 VAE 反馈误差。
-- 不直接照搬注意力频域分离。[FreqForcing](https://arxiv.org/abs/2607.27110) 在其他自回归视频模型上研究了频谱漂移与注意力频域处理；这并不等于对 H3 latent 做低通滤波。
-- 不默认周期性重置成独立片段；它可能减小历史依赖，却破坏动作和镜头连续性。
+- Do not force the current latent's mean, variance, or low frequencies to match the first frame. Latent channels carry mixed semantics and are not RGB; changes in pose, composition, and lighting also change the statistics.
+- Do not use Gaussian blur, sharpening, or retouching followed by re-encoding and continuation by default; these may hide mottling while losing detail or introducing new VAE feedback error.
+- Do not copy attention frequency-domain separation directly. [FreqForcing](https://arxiv.org/abs/2607.27110) studies spectral drift and attention frequency-domain handling on other autoregressive video models; that does not equal low-pass filtering the H3 latent.
+- Do not periodically reset into independent clips by default; it may reduce the dependence on history, but it breaks motion and shot continuity.
 
-## 已验证与未验证
+## Verified and unverified
 
-单元测试验证参数传递、默认硬遮罩不变、视频/音频独立、续写模型路由，以及频段测量对线性照明和合成纹理的响应。原生运行时检查使用真实 H3 遮罩逻辑与四步 Euler，但去噪器是测试替身。
+Unit tests verify parameter passing, that the default hard mask is unchanged, that video and audio are independent, continuation-model routing, and the response of the frequency-band measurement to linear lighting and synthetic texture. The native runtime check uses the real H3 mask logic and four-step Euler, but the denoiser is a test stand-in.
 
-尚未完成加载 H3 权重的真实多段生成，也没有得到足够的同条件长链来证明皮肤斑纹的改善幅度。因此本轮交付的是针对症状的实验与诊断能力，不是“已根治长视频劣化”的结论。
+A real multi-clip generation with H3 weights loaded has not been completed, and not enough long chains under identical conditions have been obtained to prove how much the skin mottling improves. This round therefore delivers experiments and diagnostic capability aimed at the symptom, not the conclusion that "long-video degradation is cured".
 
-## 实现收敛：先减少隐式条件变化
+## Implementation convergence: reduce implicit conditioning changes first
 
-进一步检查发现，自动把生成首帧或首帧关键帧转换成独立图片参考，缺乏画质证据，并改变原生 H3 的条件布局与时序坐标。它不能被当作可靠的抗劣化机制；现在已经移除这个缺省行为。
+Further inspection found that automatically converting a generated first frame, or first-frame keyframe, into a separate image reference lacks image-quality evidence and changes native H3's conditioning layout and temporal coordinates. It cannot be treated as a reliable anti-degradation mechanism, and this default behavior has now been removed.
 
-实现只保留三个职责：
+The implementation keeps only three responsibilities:
 
-1. **前缀几何与原生遮罩**：精确复制 AV 尾部并保存周期相位。默认硬保护，不做频域修改、归一化或隐式重编码。
-2. **原生图片参考的完整传递**：保存全部用户提供的原生图片参考，而不是只取第一张。当前提供的新参考优先；缺失时恢复历史参考组；显式 `identity_latent` 才会增加新参考。已知原生 ref2va 条件保持原样。
-3. **显式、独立的实验**：软前缀和续写纠偏模型仍是默认关闭的对照入口，不与原生路径捆绑。
+1. **Prefix geometry and native masks**: copy the AV tail exactly and save the cycle phase. Hard protection by default, with no frequency-domain modification, normalization, or implicit re-encoding.
+2. **Complete transfer of native image references**: save all user-supplied native image references, not just the first. A newly supplied current reference takes priority; when absent, the historical reference set is restored; only an explicit `identity_latent` adds a new reference. Known native ref2va conditioning is left as it is.
+3. **Explicit, independent experiments**: the soft prefix and the continuation correction model remain comparison entries that are off by default, and are not bundled with the native path.
 
-参考管理逻辑集中在 `engine/continuation_state.py`，节点只负责调用和传递，不保留全局模型缓存。多图参考使用 safetensors 中的独立张量和小型 JSON 清单保存，避免丢失多视角信息；旧单 anchor 文件仍可读取，但不猜测它是原始图像还是生成画面。
+The reference-management logic is centralized in `engine/continuation_state.py`; the nodes only call into it and pass data along, and keep no global model cache. Multi-image references are saved as independent tensors in safetensors plus a small JSON manifest, to avoid losing multi-view information; old single-anchor files can still be read, but no guess is made about whether they are original images or generated frames.
 
-原生运行时检查现在也执行 `MiniMaxH3Model.forward` 的输出遮罩缩放与 `CONST.calculate_denoised` 的 Flow 转换，随后进入真实 `KSamplerX0Inpaint` 与 Euler；只有网络 `_forward` 是固定速度的测试替身。软遮罩并不是“相同比例的纠偏力度”，不能把 0.06 解释成已校准的 6% 画质修复。
+The native runtime check now also runs `MiniMaxH3Model.forward`'s output-mask scaling and `CONST.calculate_denoised`'s Flow conversion, then goes into the real `KSamplerX0Inpaint` and Euler; only the network's `_forward` is a fixed-velocity test stand-in. A soft mask is not "correction strength in the same proportion", so 0.06 must not be interpreted as a calibrated 6% image-quality fix.
 
-这个方向减少了插件额外引入条件分布变化的机会，并建立了可复现的原生基线；它仍不能代替针对生成历史误差的模型训练，也尚未证明能消除皮肤斑纹。
+This direction reduces the chances of the plugin introducing extra conditioning-distribution changes and establishes a reproducible native baseline; it still cannot replace training a model against generated-history error, and has not been shown to eliminate skin mottling.
 
-## 22 帧注噪收益不明显后的修正
+## Revision after the 22-frame noise injection showed little benefit
 
-用户反馈实际配置为开启注噪、22 帧上下文。检查发现，上一版把末尾 5 帧对应的两步 latent 恢复成历史原值；这会连同已有纹理偏差一起恢复，可能抵消最靠近交接处的干预。它能保护交接，却不能被当作已验证的抗劣化策略。
+The user reported that the actual configuration was noise injection on with a 22-frame context. Inspection found that the previous version restored the two latent steps corresponding to the last 5 frames to their historical original values; this restores them together with the existing texture bias and may cancel the intervention closest to the hand-over. It protects the hand-over, but cannot be treated as a verified anti-degradation strategy.
 
-当前统一按整个上下文从 0.4 余弦渐变到末帧 0，只保留编码前最后一帧不加噪，不再把末尾旧 latent 强制回填。这个保证只针对输入像素；时间 VAE 混合相邻帧，不能据此承诺生成的新帧没有斑纹。
+The current version uniformly ramps over the whole context from 0.4 by cosine down to 0 at the last frame, leaving only the last frame before encoding noise-free, and no longer forces the old latent of the last 5 frames back. This guarantee applies only to the input pixels; the temporal VAE mixes neighboring frames, so it cannot promise that the newly generated frames are free of mottling.
 
-直接将 `E(带噪的 D(z))` 替换原始 z，还把 VAE 的正常解码/编码误差带进了下一轮。当前使用配对差值：
+Directly replacing the original z with `E(noisy D(z))` also carried the VAE's normal decode/encode error into the next round. The current version uses a paired difference:
 
 ```text
-x = 从完整解码 D(z) 中选择的干净上下文
-Δz = E(给 x 渐变注噪) - E(x)
-新的上下文 = 原始对应 latent + Δz
+x = clean context selected from the full decode D(z)
+Δz = E(x with ramped noise) - E(x)
+new context = original corresponding latent + Δz
 ```
 
-当没有注入噪声且编码确定时，Δz 为 0，即使 VAE 的干净 round-trip 有偏差，输出也保持原始 latent。这是测试能够验证的性质。它只分离了基线编码误差与噪声引起的编码变化，不是推导出的去斑或长期稳定性保证；噪声响应本身仍可能引起颜色或细节变化。
+When no noise is injected and the encoding is deterministic, Δz is 0, so even if the VAE's clean round-trip is biased, the output stays the original latent. This is a property the tests can verify. It only separates the baseline encoding error from the encoding change caused by noise; it is not a derived guarantee of despotting or long-term stability, and the noise response itself may still cause color or detail changes.
 
-实现增加一次历史解码和两次上下文编码，不添加界面参数。日志记录 Δz 和原始 latent 的 RMS，用于检查实际干预幅度；RMS 大小不是质量分数。应从同一个干净首段分支，对比关闭/开启注噪并保存中间 PNG、latent 和音频，至少观察数次续写后的皮肤、平坦背景、动作连续性与声音。
+The implementation adds one historical decode and two context encodes, with no new UI parameters. The log records the RMS of Δz and of the original latent, to check the actual magnitude of the intervention; the size of the RMS is not a quality score. Starting from the same clean first clip, compare noise injection off and on, saving the intermediate PNGs, latents, and audio, and observe the skin, flat backgrounds, motion continuity, and sound over at least several continuations.
 
-回归测试覆盖全部帧数档位、零噪声取消编码基线、22 帧尾部不再被旧值覆盖、原始参考和音频保护。网络权重下的多段画质收益尚未验证，不能用测试数量代替用户的生成结果。
+The regression tests cover all frame-count tiers, zero noise cancelling the encoding baseline, the 22-frame tail no longer being overwritten by old values, and the original references and audio protection. The image-quality benefit under real network weights has not been verified, and the number of tests cannot substitute for the user's generation results.
 
-## 为什么视频注噪可能影响声音
+## Why video noise injection may affect the sound
 
-代码只对视频像素/latent 加噪，音频 latent 没有加入随机噪声。但 H3 是联合音视频模型，新的音频预测会读取变化后的视频上下文，不能保证条件改变而新音频完全不变。
+The code adds noise only to the video pixels/latent; the audio latent receives no random noise. But H3 is a joint audio-visual model, and the new audio prediction reads the changed video context, so there is no guarantee that the new audio stays entirely unchanged when the conditioning changes.
 
-另外修正两个可确认的接缝风险：
+Two further confirmable seam risks were also fixed:
 
-- 原来的音频羽化会在边界释放部分音频重新生成。现在新默认值为 0，开启参考注噪时也强制将音频前缀硬保护。
-- 原来的等功率淡化在相同、同相的重叠声音上，两个权重之和最大为 sqrt(2)，会增加约 3 dB 峰值，并可能触发后续裁限。现在改为权重和恒为 1 的余弦淡化；测试使用同源高幅度信号和正弦波，验证没有增益、削波和时间长度变化。
+- The previous audio feathering released part of the audio at the boundary to be regenerated. The new default is now 0, and when reference noise is on the audio prefix is also forcibly hard-protected.
+- The previous equal-power fade, on identical, in-phase overlapping sound, gave a weight sum of up to sqrt(2), adding about 3 dB of peak and possibly triggering later clipping. It is now a cosine fade whose weight sum is constantly 1; the tests use same-source high-amplitude signals and sine waves to verify no gain, no clipping, and no change in duration.
 
-这两项风险不等于已经确认用户录音中噪声的来源。如果解码后的新段音频在进入 Stitcher 前就有噪声，拼接增益修复无法解决它。要严格保留原声，成片应直接使用原始音轨，而不是要求联合生成音频逐采样点保持不变。
+These two risks do not mean the source of the noise in the user's recording has been confirmed. If the decoded audio of the new clip already has noise before entering the Stitcher, fixing the stitching gain cannot solve it. To preserve the original sound strictly, the final video should use the original audio track directly, rather than requiring the jointly generated audio to stay identical sample by sample.
 
-## 接续段整体声音失真、发糊
+## Overall sound distortion and muddiness in continuation clips
 
-用户进一步确认：人声、音乐或音效整体质量下降，而不只是接缝爆音。默认改为 39 帧不能视为解决此问题。5 帧 / 8 tick 的短历史、时长取整属于额外限制；39 帧 / 65 tick 消除了这一档位的时长取整，却不证明冻结历史后的新音频质量会恢复。
+The user further confirmed that the overall quality of voices, music, or sound effects degrades, not just pops at the seam. Changing the default to 39 frames cannot be considered a solution to this problem. The short history of 5 frames / 8 ticks and duration rounding are additional limitations; 39 frames / 65 ticks removes the duration rounding of that tier, but does not prove that the quality of new audio recovers after the history is frozen.
 
-用户当前报告为原生 20 步、未开启 `reference_noise`，Masked Prefix 和 Native Audio Guide 均有音质下降。故本次问题不应归因于开启视频注噪，也不能用 Turbo/少步的假设代替排查。两种模式均带入生成历史音频；共同路径仍需隔离验证。
+The user's current report is native 20 steps with `reference_noise` off, with audio quality degraded in both Masked Prefix and Native Audio Guide. So this problem should not be attributed to enabling video noise injection, nor can an assumption about Turbo/few steps replace the investigation. Both modes bring in the generated historical audio; the shared path still needs isolated verification.
 
-检查当前数据路径：历史音频 latent 直接复制，不经过解码再编码；默认 Masked Prefix 把复制区的音频遮罩设为 0，新区为 1；Native Audio Guide 则把同一历史窗口作为独立音频引导条件，目标音频遮罩全为 1。两条路径改变的是模型收到的条件与去噪方式，不能仅凭前缀数值保持不变判定新音频质量合格。原生音频尺度与视频/音频各自的 sigma 调度也参与冻结区注入，应核对实际运行的 ComfyUI，而非只检查插件。
+Checking the current data path: the historical audio latent is copied directly, without a decode-and-re-encode; the default Masked Prefix sets the audio mask of the copied region to 0 and the new region to 1; Native Audio Guide instead uses the same historical window as an independent audio guidance condition, with the target audio mask all 1. What both paths change is the conditioning the model receives and the way it is denoised; the prefix values staying unchanged alone cannot establish that the new audio quality is acceptable. The native audio scale and the separate sigma schedules of video and audio also take part in the frozen-region injection, so check the ComfyUI actually running, not only the plugin.
 
-Stitcher 的默认淡化窗口为 15 ms，有重叠上下文时，新段保留主体仅裁切/拼接，不滤波、不重采样、不归一化。增加了 5/39 帧两档的立体声高频合成信号回归，验证主体逐样本不变。这排除了该拼接函数对整个主体做低通处理的解释，不能排除输入音频、其他导出节点或真实模型生成失真。
+The Stitcher's default fade window is 15 ms; when there is overlapping context, the new clip's main body is only trimmed/joined, with no filtering, resampling, or normalization. A regression with stereo high-frequency synthetic signals at both the 5 and 39-frame tiers was added, verifying that the main body is unchanged sample by sample. This rules out the explanation that the stitching function low-pass filters the whole main body; it cannot rule out the input audio, other export nodes, or distortion from the real model's generation.
 
-使用同一个完整首段 AV latent、提示词、参考图、种子及采样设置，对照以下顺序：
+Using the same full first-clip AV latent, prompt, reference images, seed, and sampling settings, compare in the following order:
 
-1. 固定 39 帧、feather=0、Match Video Handover，单独保存音频 VAE 解码后、Trim/Stitcher 前的无损音频，并试听接续主体。若此时已发糊，优先查生成链路；若此时清晰，则比较最终封装与播放器路径。
-2. 保持其他设置，比较 Masked Prefix 与 Native Audio Guide。后者在代码上取消音频冻结，尚无当前用户模型的听感证据，保持为可选实验。
-3. 若开启 reference_noise，仅关闭该项再比较，区分视频条件改变对联合音频预测的影响。
-4. 若使用 Turbo/少步 LoRA、跳步加速或 continuation_model，再分别与对应基础配置比较。示例工作流含 Turbo LoRA 不代表用户当前配置已确认；不能直接认定其为根因，也不能混用模型推荐采样参数后归因于单个设置。
+1. Fix 39 frames, feather=0, Match Video Handover, separately save the lossless audio after the audio VAE decode and before Trim/Stitcher, and listen to the continuation main body. If it is already muddy at this point, look at the generation chain first; if it is clear, compare the final packaging and player path.
+2. Keeping other settings, compare Masked Prefix with Native Audio Guide. The latter removes audio freezing at the code level, has no listening evidence on the user's current model yet, and stays an optional experiment.
+3. If reference_noise is on, turn off only that option and compare again, to separate the effect of changed video conditioning on the joint audio prediction.
+4. If using a Turbo/few-step LoRA, step skipping, or continuation_model, compare each against its corresponding base configuration. The example workflow containing a Turbo LoRA does not mean the user's current configuration is confirmed to use it; it cannot be directly identified as the root cause, and the recommended sampling parameters of different models must not be mixed and then attributed to a single setting.
 
-当前 Python 环境没有可导入的 ComfyUI 运行时，也没有加载 H3 权重完成这些生成与试听；已经得到上述用户配置，仍需同源音频结果和实际 ComfyUI 版本才能确认根因。已有单元测试与替身去噪器测试证明数据路径，不证明音质。
+The current Python environment has no importable ComfyUI runtime and has not loaded H3 weights to complete these generations and listening tests; having obtained the user configuration above, same-source audio results and the actual ComfyUI version are still needed to confirm the root cause. The existing unit tests and stand-in denoiser tests prove the data path, not the audio quality.
